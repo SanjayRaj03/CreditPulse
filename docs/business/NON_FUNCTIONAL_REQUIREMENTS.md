@@ -1,0 +1,77 @@
+# CreditPulse – Non-Functional Requirements
+
+**Status:** Phase 1 / Batch 1 – Draft for review
+Targets marked *(proposed)* are design goals to be validated, not measured results.
+
+## 1. Security
+| ID | Requirement |
+|---|---|
+| NFR-SEC-1 | Passwords hashed with a strong adaptive algorithm (for example bcrypt or Argon2); never stored or logged in plaintext |
+| NFR-SEC-2 | JWT with expiry; secrets loaded from environment variables, never committed |
+| NFR-SEC-3 | Server-side role checks on every protected endpoint |
+| NFR-SEC-4 | All input validated by schema; database access via an ORM / parameterized queries (SQL injection prevention) |
+| NFR-SEC-5 | HTTPS in any non-local deployment |
+| NFR-SEC-6 | Errors return safe messages without stack traces or internals |
+| NFR-SEC-7 | Login attempts and sensitive actions written to an audit log |
+
+## 2. Privacy and Data Minimization
+- Store only fields needed for identification and prediction.
+- Avoid real personal data in development; use public datasets or labelled synthetic records.
+- Sensitive attributes (for example gender, age, marital status) are identified and handled deliberately (see section 6).
+
+## 3. Performance *(proposed)*
+| ID | Target |
+|---|---|
+| NFR-PERF-1 | Single prediction, including SHAP, returns in a few seconds on a standard laptop/container |
+| NFR-PERF-2 | List and search pages respond in under ~1 second for the MVP data volume |
+| NFR-PERF-3 | Database indexes on search and foreign-key columns |
+
+*Unresolved:* exact thresholds are set after measuring a real model.
+
+## 4. Reliability and Data Integrity
+- Database constraints (keys, not-null, checks) protect integrity.
+- Failed predictions return a clear error and store no partial record.
+- Each prediction is traceable to a model version and input snapshot.
+
+## 5. Reproducibility and ML Quality
+| ID | Requirement |
+|---|---|
+| NFR-ML-1 | Fixed random seeds; documented training data version |
+| NFR-ML-2 | Preprocessing fitted on training data only; same pipeline reused at inference (no leakage) |
+| NFR-ML-3 | Model and preprocessor artifacts versioned and saved |
+| NFR-ML-4 | Evaluation on a held-out test set using multiple metrics; results recorded, never invented |
+| NFR-ML-5 | No retraining inside the prediction API |
+
+## 6. Responsible AI
+- Document dataset population, target definition and limitations in a model card.
+- Identify sensitive attributes; assess performance across relevant groups where lawful and appropriate.
+- Do not treat protected characteristics as ordinary decision features without explicit review.
+- Explanations avoid causal claims.
+- No claim of regulatory compliance.
+- Human review of every lending decision.
+
+## 7. Usability and Accessibility
+- Clean, consistent, responsive interface.
+- Meaningful loading, empty and error states.
+- Keyboard navigable, sufficient color contrast; risk shown with text labels, not color alone.
+
+## 8. Maintainability and Testing
+- Modular layers: frontend, API, services, ML, data.
+- Consistent naming, type hints / TypeScript types.
+- Automated tests (pytest for backend and ML; component tests for frontend) written alongside features.
+- Documentation updated with code.
+
+## 9. Portability and Deployment
+- Containerized (Docker, Docker Compose); configuration through environment variables.
+- Runs locally with one command after setup.
+
+## 10. Scalability
+MVP targets a single instance and modest data volume. Structure (stateless API, separate ML module, relational DB) allows later scaling; no distributed infrastructure in MVP.
+
+## 11. Observability (MVP-light)
+Application logs and audit logs only. Model monitoring and drift detection are **LATER – NOT PART OF INITIAL MVP**.
+
+## 12. Assumptions
+- **A1:** Single-organization, single-region deployment.
+- **A2:** Browser support: current versions of major desktop browsers.
+- **U1:** Token lifetime and password policy details to be decided in architecture.
