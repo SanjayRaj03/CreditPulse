@@ -1,6 +1,6 @@
 # CreditPulse – Machine Learning Architecture
 
-**Status:** Phase 2 / Batch 4 – Draft for review. Design only: no code, no training, **no results yet**.
+**Status:** Approved (Phase 2, Batch 4; amended 2027-01-02). Design only: no code, no training, **no results yet**.
 **Data:** Home Credit `application_train.csv`, **cash loans only** (278,232 rows; `TARGET = 1` is 8.35%), 14 approved features (`DATASET_SELECTION.md`).
 **Target:** `TARGET` exactly as defined by Home Credit ("payment difficulties"). Probabilities mean this, not "12-month default".
 **Fits the approved architecture:** offline training, in-process inference, stored SHAP, versioned artifacts (`SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`).
@@ -32,7 +32,7 @@ Every value learned (medians, category counts, caps) is computed from the **trai
 
 | Problem | Treatment | Notes |
 |---|---|---|
-| Missing `AMT_ANNUITY` (12 rows) | Fill with training median | Open item: drop instead (Phase 4) |
+| Missing `AMT_ANNUITY` (12 rows) | Fill with training median | Open item: drop instead (Phase 4). Training data only: live entries always include the annuity (required at entry) |
 | `DAYS_EMPLOYED` = 365243 | Converted to **missing**; indicator feature set to 1 | Approved decision. Live input with no employment date takes the same path |
 | Missing employment length | Tree models may handle missing values natively; Logistic Regression uses a training-median fill. The indicator keeps the "was missing" signal | Choice decided by validation results |
 | Missing `OCCUPATION_TYPE` (31.92%) | Own category, "Not stated" | Needs no fitting; missing is informative, not an error |
@@ -71,7 +71,7 @@ Hyperparameters are tuned with **cross-validation inside the training set only**
 ## 7. Risk Thresholds
 - Two thresholds create Low, Medium and High categories; they are **not** approve/reject cut-offs.
 - **Method:** on the validation set with **calibrated** probabilities, produce a table (threshold → share of borrowers flagged, precision, recall, counts). Thresholds are then chosen from this table using business considerations, such as how many borrowers analysts can review.
-- **Not decided:** the values, and the cost of a missed risky borrower versus a wrongly flagged one (unknown). Therefore the thresholds are Admin-configurable (`system_settings`), with recommended starting values written in the model metadata **after** validation.
+- **Not decided:** the values, and the cost of a missed risky borrower versus a wrongly flagged one (unknown). Therefore the thresholds are Admin-configurable (`system_settings`), with recommended starting values written in the model metadata **after** validation. Until a validated model exists, any seeded thresholds are labelled **placeholders** (see the release script in `DATABASE_DESIGN.md`).
 - Validation data is used for calibration and threshold choice, so its results are slightly optimistic. Only the untouched test set gives the final report.
 - The stored thresholds must satisfy `threshold_medium < threshold_high`.
 
@@ -82,7 +82,7 @@ Hyperparameters are tuned with **cross-validation inside the training set only**
 | Why? | Calibration is a non-linear adjustment afterwards, so SHAP bars would not add up to the displayed probability. Explaining it directly (model-agnostic SHAP) is slow and approximate |
 | Consequence | UI shows direction (raises or lowers risk) and relative size, **not** "+3 percentage points". Displayed probability is calibrated; bars are in the model's raw unit. Calibration by sigmoid or isotonic is monotonic (isotonic may be flat in places), so a higher raw score never gives a lower probability |
 | Granularity | **Per original approved feature**: one-hot columns (and any grouped rare categories) are summed back into one value for the feature |
-| Stored | One value per feature plus the base value, as in `DATABASE_DESIGN.md`, **and the unit** (recorded in model metadata) |
+| Stored | One value per feature plus the base value, as in `DATABASE_DESIGN.md`, **and the unit** (recorded in the model metadata file and in `model_versions.shap_unit`) |
 | Additivity test | Base value plus the sum of SHAP values must match **that model's own output in its own unit**, using the table below. The test is written per model type |
 | Wording | "Model contribution", never "cause" |
 | Caveat | Income, credit and the ratios are correlated, so credit is shared among them |
@@ -103,7 +103,7 @@ Each model version gets its own folder, referenced by `model_versions`:
 - A metadata file: version label, feature list, target definition, training population, seed (42), split sizes, library versions, **SHAP output unit**, validation and test metrics, recommended starting thresholds;
 - A SHA-256 hash of the Joblib file (stored in the database).
 
-**Security and safety rules:** Joblib files can run code when loaded, so the API loads **only files produced by our own pipeline**, verifies the hash first, and is never given user-uploaded models. The artifact folder is mounted **read-only for the API**; only the offline training pipeline can write to it. Joblib files are tied to library versions; the runtime environment must match the recorded versions (pinned, and covered by the Python 3.14 install test). Only one version is active; changing it is a deliberate step.
+**Security and safety rules:** Joblib files can run code when loaded, so the API loads **only files produced by our own pipeline**, verifies the hash first, and is never given user-uploaded models. The artifact folder is mounted **read-only for the API**; only the offline training pipeline can write to it. Joblib files are tied to library versions; the runtime environment must match the recorded versions (pinned, and covered by the Python 3.14 install test). Only one version is active; the release script described in `DATABASE_DESIGN.md` activates it (after the hash check) and writes an audit entry.
 
 ## 10. Same Feature Code for Training and Prediction
 - **One shared feature module** converts the approved entered inputs into model features (employment length, the indicator and the three ratios). **Both** the training pipeline and the API call it. Nothing is re-implemented in the backend.
@@ -116,6 +116,6 @@ Each model version gets its own folder, referenced by `model_versions`:
 - Number of cross-validation folds (tuning and calibration).
 - Threshold values; cost ratio.
 - Which models beat the baseline (results unknown).
-- Whether the SHAP unit should also be stored per prediction in the database, or only in model metadata (it is currently tied to the model version). This would need a change to `DATABASE_DESIGN.md`, which I have not made.
+- Canonical names of the 14 features (defined in the Phase 3 data dictionary).
 - Package layout of the shared module (Phase 4).
 - Fairness checks across groups are LATER; only documentation in MVP.

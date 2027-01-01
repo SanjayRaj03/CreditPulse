@@ -1,6 +1,6 @@
 # CreditPulse – Non-Functional Requirements
 
-**Status:** Phase 1 / Batch 1 – Draft for review
+**Status:** Approved (Phase 1; amended in the Phase 2 review, 2027-01-02)
 Targets marked *(proposed)* are design goals to be validated, not measured results.
 
 ## 1. Security
@@ -13,10 +13,13 @@ Targets marked *(proposed)* are design goals to be validated, not measured resul
 | NFR-SEC-5 | HTTPS in any non-local deployment |
 | NFR-SEC-6 | Errors return safe messages without stack traces or internals |
 | NFR-SEC-7 | Login attempts and sensitive actions written to an audit log |
+| NFR-SEC-8 | Failed logins limited per email and per IP address (429); responses do not reveal whether an email exists |
+| NFR-SEC-9 | Password minimum 12 characters; access token lifetime 30 minutes |
+| NFR-SEC-10 | Content Security Policy and security headers at deployment (set by the reverse proxy) |
 
 ## 2. Privacy and Data Minimization
 - Store only fields needed for identification and prediction.
-- Avoid real personal data in development; use public datasets or labelled synthetic records.
+- **No real personal data in the MVP:** only fictional or labelled synthetic records, plus public datasets for training, until retention and erasure rules exist (see `SECURITY_AND_DATA_FLOW.md`, section 8).
 - Sensitive attributes in the chosen dataset are identified and handled deliberately (see section 6).
 
 ## 3. Performance *(proposed)*
@@ -70,7 +73,7 @@ Targets marked *(proposed)* are design goals to be validated, not measured resul
 
 ## 9. Portability and Deployment
 - Containerized (Docker, Docker Compose); configuration through environment variables.
-- Runs locally with one command after setup.
+- The full deployment stack (API, frontend, database, Caddy) starts with one Docker Compose command; during development the API and frontend may be run directly.
 
 ## 10. Scalability
 MVP targets a single instance and modest data volume. Structure (stateless API, separate ML module, relational DB) allows later scaling; no distributed infrastructure in MVP.
@@ -80,5 +83,5 @@ Application logs and audit logs only. Model monitoring and drift detection are *
 
 ## 12. Assumptions
 - **A1:** Single-organization, single-region deployment.
-- **A2:** Browser support: current versions of major desktop browsers.
-- **U1:** Token lifetime and password policy details to be decided in architecture.
+- **A2:** Browser support: current versions of major browsers on desktop and tablet. Phones are not supported.
+- **U1 (resolved):** access token lifetime is 30 minutes with no refresh token; password minimum is 12 characters (see `API_DESIGN.md`).

@@ -1,6 +1,6 @@
 # CreditPulse – Technology Stack
 
-**Status:** Phase 2 / Batch 2 – Draft for review
+**Status:** Approved (Phase 2, Batch 2; amended 2027-01-02)
 **Based on:** the approved Batch 1 architecture (modular monolith, in-process ML layer, offline training, PostgreSQL, versioned artifacts). This document does not change it.
 
 ## 1. How to Read This
@@ -65,7 +65,7 @@ Versions below are the latest releases **reported by web search of the official 
 
 | Component | Reported latest | Confidence |
 |---|---|---|
-| Python | 3.15.3 | Medium |
+| Python | 3.15.3 (target is 3.14 after the install test; see section 5) | Medium |
 | FastAPI | 0.170.9 | Medium |
 | Pydantic | 2.14.4 | Medium |
 | SQLAlchemy | 2.1.10 (2.0 series: 2.0.59) | Medium |
@@ -85,9 +85,9 @@ Versions below are the latest releases **reported by web search of the official 
 | Node.js LTS | 26.15.1 | Low (third-party source) |
 | Docker Engine / Compose | 29.10.2 / 5.8.1 | Low (third-party sources) |
 
-**Version policy (proposal):** prefer stable, widely used releases over the newest; make sure ML libraries support the chosen Python version (they often lag a new Python release); pin exact versions. PostgreSQL: choose a supported major version rather than automatically the newest.
+**Version policy (approved):** prefer stable, widely used releases over the newest; make sure ML libraries support the chosen Python version (they often lag a new Python release); pin exact versions. PostgreSQL: choose a supported major version rather than automatically the newest.
 
 ## 5. Assumptions and Unresolved Decisions
-- **U4:** Target Python 3.14, subject to an install test of all ML libraries (scikit-learn, XGBoost, SHAP, pandas, NumPy, Joblib). If any fails, choose the newest Python version that works for all. PostgreSQL version to pin is still unresolved.
-- **U5:** XGBoost kept only if it clearly outperforms simpler models.
-- **U6:** Whether to make the frontend Vite-only, or use Next.js later (LATER, not planned).
+- **U1:** Target Python 3.14, subject to an install test of all ML libraries (scikit-learn, XGBoost, SHAP, pandas, NumPy, Joblib). If any fails, choose the newest Python version that works for all. PostgreSQL version to pin is still unresolved.
+- **U2:** XGBoost kept only if it clearly outperforms simpler models.
+- **U3:** Argon2 library (name to be chosen at implementation) and Caddy version to pin (check official documentation).

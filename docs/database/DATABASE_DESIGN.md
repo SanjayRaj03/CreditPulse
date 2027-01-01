@@ -1,6 +1,6 @@
 # CreditPulse – Database Design (MVP)
 
-**Status:** Phase 2 / Batch 3 – Draft for review. Design only: no code, no migrations.
+**Status:** Approved (Phase 2, Batch 3; amended 2027-01-02). Design only: no code, no migrations.
 **Database:** PostgreSQL (approved). **Access:** only through repositories/ORM (approved architecture).
 **Inputs:** approved 14 features in `DATASET_SELECTION.md` (cash loans only). Table list is MVP only.
 
@@ -70,6 +70,7 @@ erDiagram
         jsonb feature_list
         text target_definition
         text training_population
+        varchar shap_unit
         jsonb metrics "nullable"
         boolean is_active
         timestamptz created_at
@@ -119,8 +120,8 @@ erDiagram
 |---|---|---|
 | `users` | Login accounts | `email` unique (case-insensitive); `role` in (`credit_analyst`, `admin`); password stored only as an Argon2 hash; inactive users cannot log in |
 | `customers` | Borrower identity | `customer_ref` unique, not null; `full_name` not null, **fictional names only**; `created_by` not null, foreign key to `users` (RESTRICT, so a user who created customers cannot be deleted; users are deactivated); never deleted, only `is_active = false` |
-| `financial_profiles` | Current inputs entered by the analyst (one per customer) | `customer_id` unique (1:1); `income_total`, `loan_amount`, `loan_annuity` > 0 and not null (annuity is always required at entry); **check: exactly one of `employment_start_date` (not null) or `no_employment_date = true`, never both and never neither**; see section 4 |
-| `model_versions` | Registry of trained models | `version_label` unique; at most **one** row with `is_active = true`; records target definition and training population as text so the meaning of `TARGET` travels with the model; `metrics` stays empty until real evaluation exists |
+| `financial_profiles` | Current inputs entered by the analyst (one per customer) | `customer_id` unique (1:1); `income_total`, `loan_amount`, `loan_annuity` > 0 and not null, stored with **two decimal places** (precision set at implementation) (annuity is always required at entry); **check: exactly one of `employment_start_date` (not null) or `no_employment_date = true`, never both and never neither**; see section 4 |
+| `model_versions` | Registry of trained models | `version_label` unique; at most **one** row with `is_active = true`; records target definition and training population as text so the meaning of `TARGET` travels with the model; `shap_unit` not null (for example log-odds or probability units; confirmed by the additivity test; the API returns it with every explanation); `metrics` stays empty until real evaluation exists |
 | `predictions` | One immutable result per request | `probability` between 0 and 1; `risk_category` in (`low`, `medium`, `high`); **check: 0 < `threshold_medium` < `threshold_high` < 1** (copied thresholds must be ordered); `input_snapshot` not null; foreign keys use RESTRICT (no cascading delete); the application never updates or deletes rows |
 | `prediction_explanations` | Stored SHAP values | unique (`prediction_id`, `feature_name`); `shap_value` not null |
 | `system_settings` | Admin-configurable settings, for example the two risk thresholds | key is primary key. The threshold setting is validated by the application: `threshold_medium` < `threshold_high`, both between 0 and 1, and a save that breaks this is rejected. The database also re-checks the copy stored on each prediction |
@@ -130,6 +131,9 @@ erDiagram
 - **Creating a borrower:** the `customers` row and its `financial_profiles` row are saved in **one transaction**. If either fails, neither is saved, so a customer never exists without a profile.
 - **Saving a prediction:** the `predictions` row, all its `prediction_explanations` rows and the audit entry are saved in one transaction.
 - **Immutability:** enforced by application rule only for the MVP (decision U7); no database triggers or permission restrictions yet.
+
+**Model release and initial thresholds (one operator script, not an API endpoint).** After a model is trained, a single command-line script does the following in **one transaction**: (1) checks the artifact folder and its SHA-256 hash; (2) creates the `model_versions` row from the metadata file (label, path, hash, feature list, target definition, training population, `shap_unit`, metrics); (3) makes it the only active version; (4) sets the `risk_thresholds` setting from the recommended starting values in the metadata, **unless an Admin has already set real thresholds**, in which case those are kept; (5) writes an audit entry (`model_activated`, version label, hash; no user).
+**Placeholders:** before Phase 4 no validated thresholds exist. Any thresholds seeded at that stage are **PLACEHOLDERS** (flag `is_placeholder = true` inside the setting value; not derived from validation data) and are allowed only together with a clearly labelled development test model (`version_label` starting with `dev-`, not trained on real data). The script replaces placeholder thresholds when a real model is released, and refuses to activate a model that is not a `dev-` model while placeholder thresholds would remain. An Admin saving thresholds sets `is_placeholder` to false.
 
 ## 4. Approved Feature Handling
 | Rule | Design |
@@ -161,18 +165,20 @@ erDiagram
 | `model_versions(is_active)` partial unique | One active model |
 | `audit_logs(created_at)`; `(user_id)`; `(entity_type, entity_id)` | Admin activity review |
 | `audit_logs(attempted_email, created_at)`; `(ip_address, created_at)` | Failed-login limit: counting recent failures by email and by IP address (see `API_DESIGN.md`) |
+| `audit_logs(action, created_at)` | Admin filter by action (`/audit-logs`) |
+| `customers(is_active)` | Customer list filter and dashboard counts |
 
 ## 7. Dashboard Support
 - **Customers and predictions counts, risk distribution, predicted high-risk count:** computed from `customers` and `predictions` (labelled "Predicted").
-- **Decision:** risk distribution uses each borrower's **latest** prediction; total prediction count uses all rows.
+- **Decision:** risk distribution and predicted high-risk count use each **active** borrower's **latest** prediction; total prediction count uses all stored rows.
 - **Observed outcomes (FR-DB-5):** **no table exists** for them because the source of labelled outcomes is still unresolved (U5). Until it is decided, the dashboard shows "No observed outcome data". Adding outcomes later means a new table, not a change to the prediction tables.
 
 ## 8. Decisions and Unresolved
 **Decided:** loan fields stay in the financial profile (no separate loan application table); `customer_ref` and `full_name` are kept, with fictional names only; SHAP is stored per original feature; the dashboard risk distribution uses the latest prediction per customer; annuity is required at entry; immutability is an application rule for the MVP; allowed-value lists are database checks.
 
 **Unresolved:**
-- **U5:** Source of observed outcomes (stays open; no table yet).
-- **U2b:** Retention and privacy rules for identification fields (only fictional data is used for now).
-- **U6b:** How missing annuity values in the training data are handled (Phase 4).
-- **U-new:** Whether to add database-level immutability later (LATER).
-- **U9:** Retention period for `attempted_email` and `ip_address` values. A mistyped password could be entered in the email field, so these values are personal data and should be deleted after a set period.
+- Source of observed outcomes (stays open; no table yet).
+- Retention and privacy rules for identification fields (only fictional data is used for now).
+- How missing annuity values in the training data are handled (Phase 4; live entries always include the annuity).
+- Whether to add database-level immutability later (LATER).
+- Retention period for `attempted_email` and `ip_address` values. A mistyped password could be entered in the email field, so these values are personal data and should be deleted after a set period.

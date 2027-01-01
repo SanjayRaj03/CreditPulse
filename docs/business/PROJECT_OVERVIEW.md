@@ -1,6 +1,6 @@
 # CreditPulse – Project Overview
 
-**Status:** Phase 1 / Batch 1 – Draft for review
+**Status:** Approved (Phase 1; amended in the Phase 2 review, 2027-01-02)
 
 ## 1. Identity
 | Item | Value |
@@ -11,12 +11,14 @@
 | Borrower scope | **Individual consumers / personal-loan applicants only** (no SME or corporate lending) |
 
 ## 2. Purpose
-CreditPulse helps credit analysts estimate the **probability of default (PD)** of an individual borrower, see a risk category, and understand which features drove the model's score (SHAP).
+CreditPulse helps credit analysts estimate the **probability of payment difficulties** (the dataset-defined default-risk target) of an individual borrower, see a risk category, and understand which features drove the model's score (SHAP).
 
 It is a **decision-support system**. It never approves or rejects a loan. A human analyst makes every decision.
 
+**Terminology:** "default risk" is business shorthand. The predicted event is the Home Credit `TARGET` ("payment difficulties"; see `DATASET_SELECTION.md`). The interface says "payment difficulties" and never shows a prediction as an actual default.
+
 ## 3. Vision and Objectives
-1. Estimate a default-risk probability for an individual borrower.
+1. Estimate the probability of payment difficulties (dataset-defined target) for an individual borrower.
 2. Classify borrowers into configurable risk categories.
 3. Explain each prediction in understandable terms.
 4. Centralize borrower records and prediction history.
@@ -26,9 +28,9 @@ It is a **decision-support system**. It never approves or rejects a loan. A huma
 | Module | Summary |
 |---|---|
 | A. Customer Management | Register, edit, list, search, view individual borrowers and their financial information |
-| B. Credit Risk Prediction | Validate input, apply the trained preprocessing pipeline, return PD and risk category, store history |
+| B. Credit Risk Prediction | Validate input, apply the trained preprocessing pipeline, return a calibrated probability and risk category, store history |
 | C. SHAP Explainability | Per-prediction feature contributions (positive and negative) with cautious wording |
-| D. Main Dashboard | One dashboard: customer count, prediction count, risk distribution, high-risk count, historical default statistics where available |
+| D. Main Dashboard | One dashboard: customer count, prediction count, predicted risk distribution, predicted high-risk count, and observed outcomes (when labelled data exists) shown separately from predictions |
 
 **MVP roles:** Credit Analyst, Admin (see `USER_ROLES.md`).
 
@@ -37,7 +39,7 @@ Everything else is **LATER – NOT PART OF INITIAL MVP**. It may be documented f
 
 ## 6. Guiding Principles
 - **Honest data:** only metrics computed from real database or model data are shown. Any demo data is explicitly labelled synthetic.
-- **Target fidelity:** the model's target keeps the exact definition of the dataset provider (decided in Batch 2). We do not relabel it as "12-month personal-loan default".
+- **Target fidelity:** the model's target keeps the exact definition of the dataset provider (Home Credit `TARGET`, see `DATASET_SELECTION.md`). We do not relabel it as "12-month personal-loan default".
 - **Human in the loop:** predictions inform, analysts decide.
 - **Explanations are not causes:** SHAP shows model contribution, not proof of why someone defaults.
 - **No compliance claims** until relevant requirements are implemented and validated.
@@ -55,7 +57,7 @@ Everything else is **LATER – NOT PART OF INITIAL MVP**. It may be documented f
 
 ## 8. Assumptions and Unresolved Decisions
 - **A1:** The MVP has no live lender; records come from public datasets, user entry, or labelled synthetic data.
-- **A2:** Exact input fields depend on the dataset chosen in Batch 2. The customer data model will follow the chosen model's features.
+- **A2 (resolved):** input fields follow the approved model features; see `DATASET_SELECTION.md` and `DATABASE_DESIGN.md`.
 - **A3:** Risk thresholds are configurable and set from validation data, not universal values.
-- **U1:** Which dataset powers the first model (decided in Batch 2).
-- **U2:** Dataset population may differ from the personal-loan use case. This mismatch will be documented in Batch 2.
+- **U1 (resolved):** Home Credit `application_train.csv`, cash loans only (`DATASET_SELECTION.md`).
+- **U2 (documented):** the dataset population may differ from the personal-loan use case; see `DATASET_SELECTION.md`, section 7.

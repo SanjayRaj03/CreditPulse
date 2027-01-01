@@ -1,6 +1,6 @@
 # CreditPulse – Security and Data Flow (MVP)
 
-**Status:** Phase 2 / Batch 7 – Draft for review. Design only: no code, no testing yet.
+**Status:** Approved (Phase 2, Batch 7; amended 2027-01-02). Design only: no code, no testing yet.
 **Based on:** `API_DESIGN.md`, `DATABASE_DESIGN.md`, `FRONTEND_ARCHITECTURE.md`, `ML_ARCHITECTURE.md`, `NON_FUNCTIONAL_REQUIREMENTS.md`, `USER_ROLES.md`.
 **No compliance claim:** this design lists good security practice. It does **not** claim compliance with any law or standard, and none has been assessed.
 **MVP rule:** the MVP must hold **only fictional or public-dataset data, never real personal data** (see section 9). Anything not in the MVP is marked **LATER – NOT PART OF INITIAL MVP**.
@@ -128,8 +128,8 @@ Any other combination returns 401 (no valid user) or 403 (wrong role). All analy
 | Login success and failure (attempted email, IP), logout, password change | Passwords, hashes, tokens |
 | User create, role change, activate/deactivate | Full financial values (only names of changed fields) |
 | Customer create, update, profile replace, deactivate/reactivate | Input snapshots and SHAP values (they live in predictions) |
-| Prediction created (IDs, model version); failed attempt (proposal) | **Read events:** who viewed which borrower, list or dashboard views (**LATER**) |
-| Threshold change (old and new values); first-Admin script run; **403 access denials** (user, route; decided) | Request bodies; 401 responses other than failed logins |
+| Prediction created (IDs, model version); failed attempt (approved) | **Read events:** who viewed which borrower, list or dashboard views (**LATER**) |
+| Threshold change (old and new values); first-Admin script run; model release script run (`model_activated`); **403 access denials** (user, route; decided) | Request bodies; 401 responses other than failed logins |
 
 Audit rows are append-only by **application rule only**; someone with database access could alter them. Tamper-evidence is LATER.
 
@@ -142,17 +142,7 @@ Audit rows are append-only by **application rule only**; someone with database a
 | Minimization | No age, gender, family or address stored; the Home Credit file is used for training only, and its rows are not loaded into the application |
 | Encryption | In transit: HTTPS in deployment. At rest: rely on the host disk only; database or field encryption is LATER |
 
-## 9. Conflicts Found Earlier – Now Resolved
-| # | Conflict | Resolution (where changed) |
-|---|---|---|
-| 1 | NFR-SEC-1 said "bcrypt or Argon2" | Now Argon2 (`NON_FUNCTIONAL_REQUIREMENTS.md`) |
-| 2 | `USER_ROLES.md` matrix omitted some permissions | Added change own password, Admin-only borrower deactivation, and Analyst read of thresholds (`USER_ROLES.md`) |
-| 3 | No reverse proxy in the stack | **Caddy** added for deployment (`TECHNOLOGY_STACK.md`, `SYSTEM_ARCHITECTURE.md`) |
-| 4 | API docs pages not addressed | Off in deployment (`API_DESIGN.md`) |
-| 5 | 403 denials and reads not audited | 403 denials are logged; read-event logging is LATER (`API_DESIGN.md`, this file) |
-| 6 | Artifact folder not stated as read-only for the API | Added (`ML_ARCHITECTURE.md`) |
-
-## 10. Unresolved
+## 9. Unresolved
 - Caddy certificate method and version to pin (check official documentation before Phase 8); Argon2 library name (defaults are used; check them against current guidance when chosen).
 - Whether a successful login resets the failure count (proposal: no; simple sliding window).
 - Backup storage location; retention periods for audit rows, `attempted_email` and IP addresses.

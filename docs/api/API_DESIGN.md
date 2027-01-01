@@ -1,6 +1,6 @@
 # CreditPulse – API Design (MVP)
 
-**Status:** Phase 2 / Batch 5 – Draft for review. Design only: no code.
+**Status:** Approved (Phase 2, Batch 5; amended 2027-01-02). Design only: no code.
 **Consistent with:** `DATABASE_DESIGN.md` (fields, constraints), `DATASET_SELECTION.md` (14 approved features, cash loans only), `ML_ARCHITECTURE.md` (prediction pipeline, SHAP), `USER_ROLES.md`.
 Roles: **CA** = Credit Analyst, **AD** = Admin (AD can do everything CA can).
 
@@ -28,7 +28,7 @@ tests/               # unit, API and ML-parity tests
 
 ## 2. Conventions
 - Base path `/api/v1`; JSON; `Authorization: Bearer <token>`. Names use snake_case and match database columns.
-- **Every request** checks the token *and* reloads the user from the database, so a deactivated user or changed role takes effect immediately (**approved**). The role in the token is not trusted alone. *This differs from the wording in `USER_ROLES.md` (role embedded in the token); that file is not edited here.*
+- **Every request** checks the token *and* reloads the user from the database, so a deactivated user or changed role takes effect immediately (**approved**). The role in the token is not trusted alone.
 - **Access token:** lifetime **30 minutes**. **No refresh token**: after expiry the user logs in again.
 - **Time:** all timestamps are stored and returned in **UTC** (ISO 8601 with `Z`). The assessment date is the UTC date of the server at request time.
 - **First Admin (one-time bootstrap):** created by a **command-line script** run once by the operator. The password is **typed at run time** (hidden prompt, entered twice), checked against the 12-character minimum, hashed with Argon2, and **never written in code, config files, `.env` or logs**. The script refuses to run if an Admin already exists and writes an audit entry. There is no default account. All later users are created by an Admin through `POST /users`.
@@ -77,7 +77,7 @@ Deactivate/reactivate restricted to Admin is **approved**. Editing a profile nev
 | POST `/customers/{id}/predictions` | CA, AD | **No body.** Uses the customer's current stored profile | 201: `prediction` (id, customer_id, `probability`, `risk_category`, `thresholds_used` {medium, high}, `model_version` {id, label, target_definition}, `input_snapshot`, created_at) and `explanation` (below), plus a decision-support notice | 404 customer; 409 customer inactive; 422 profile cannot be scored; 503 no active model or model failed to load |
 | GET `/customers/{id}/predictions` | CA, AD | `page`, `page_size` | 200: history, newest first (summary only) | 404 |
 | GET `/predictions/{id}` | CA, AD | – | 200: stored prediction with snapshot | 404 |
-| GET `/predictions/{id}/explanation` | CA, AD | – | 200: **stored** SHAP: `base_value`, `unit` (from model metadata), `contributions` [{`feature_name`, `shap_value`, `rank_by_impact`, `direction`: raises / lowers risk}], wording notice ("model contribution, not cause"). Read from `prediction_explanations`; never recomputed | 404 |
+| GET `/predictions/{id}/explanation` | CA, AD | – | 200: **stored** SHAP: `base_value`, `unit` (from `model_versions.shap_unit`), `contributions` [{`feature_name` (canonical name from the Phase 3 data dictionary), `shap_value`, `rank_by_impact`, `direction`: raises / lowers risk}], wording notice ("model contribution, not cause"). Read from `prediction_explanations`; never recomputed | 404 |
 
 Predictions have **no update or delete endpoint**. The client cannot send its own inputs: the server builds the snapshot from the stored profile.
 
@@ -93,8 +93,8 @@ Predicted and observed parts are always separate keys. Every value is computed f
 ### Settings and Administration
 | Method and path | Role | Request | Success | Specific errors |
 |---|---|---|---|---|
-| GET `/settings/risk-thresholds` | CA, AD | – | 200: `threshold_medium`, `threshold_high`, `updated_at`, `updated_by` | – |
-| PUT `/settings/risk-thresholds` | AD | `threshold_medium`, `threshold_high` | 200; applies to **future** predictions only; audit logged | 422 unless 0 < medium < high < 1 |
+| GET `/settings/risk-thresholds` | CA, AD | – | 200: `threshold_medium`, `threshold_high`, `is_placeholder`, `updated_at`, `updated_by` | – |
+| PUT `/settings/risk-thresholds` | AD | `threshold_medium`, `threshold_high` | 200; applies to **future** predictions only; audit logged; sets `is_placeholder` to false | 422 unless 0 < medium < high < 1 |
 | GET `/audit-logs` | AD | `user_id`, `action`, `from`, `to`, `page`, `page_size` | 200: page of log entries | – |
 | GET `/health` | Public | – | 200: service and model-loaded status, no sensitive data | – |
 
@@ -108,13 +108,13 @@ Predicted and observed parts are always separate keys. Every value is computed f
 | `role` | `credit_analyst` or `admin` |
 | `customer_ref` | Required, unique; length limit set at implementation |
 | `full_name` | Required; **fictional names only** (notice in UI; cannot be enforced by code) |
-| `income_total`, `loan_amount`, `loan_annuity` | Required numbers, **greater than 0**; no upper limit (outlier policy is Phase 3); no currency |
+| `income_total`, `loan_amount`, `loan_annuity` | Required numbers, **greater than 0**, at most **two decimal places** (422 otherwise; matches the database); no upper limit (outlier policy is Phase 3); no currency |
 | `income_type` | Original dataset label: Working, Commercial associate, Pensioner, State servant, Student, Unemployed, Maternity leave |
 | `education_type` | Secondary / secondary special, Higher education, Incomplete higher, Lower secondary, Academic degree |
 | `housing_type` | House / apartment, With parents, Municipal apartment, Rented apartment, Office apartment, Co-op apartment |
 | `owns_realty`, `owns_car` | Boolean |
 | `occupation_type` | **Optional (null allowed)**; otherwise one of the dataset's 18 labels (full list in Phase 3 data dictionary) |
-| `employment_start_date`, `no_employment_date` | **Exactly one:** a date, or `no_employment_date = true`; never both, never neither. Proposal: the date must not be in the future (compared with the UTC date) |
+| `employment_start_date`, `no_employment_date` | **Exactly one:** a date, or `no_employment_date = true`; never both, never neither. The date must not be in the future (compared with the UTC date; approved) |
 | Risk thresholds | 0 < `threshold_medium` < `threshold_high` < 1 |
 | Not accepted | Age, gender, family status, family size, children count, contract type (excluded or constant); `EXT_SOURCE` fields |
 
@@ -129,7 +129,7 @@ The database repeats these as checks (defence in depth). Calculated features (em
 6. Sanity checks: probability within 0 to 1 and thresholds ordered. Failure means an error, not a saved record.
 7. **One transaction:** insert prediction (with snapshot, thresholds, model version), all explanation rows, and the audit entry; commit; return 201.
 
-**Failure rules:** any error before commit rolls back; **no partial prediction is stored**; the client gets a safe error with a `request_id` (details go to server logs). A failed attempt is logged in a *separate* audit entry (proposal). Repeated clicks create separate predictions, because idempotency is **unresolved**.
+**Failure rules:** any error before commit rolls back; **no partial prediction is stored**; the client gets a safe error with a `request_id` (details go to server logs). A failed attempt is logged in a *separate* audit entry (approved). Repeated clicks create separate predictions, because idempotency is **unresolved**.
 
 ## 6. Pagination and Search
 - **Pagination:** `page` (starts at 1) and `page_size` (default **20**, maximum **100**; approved). Response: `items`, `page`, `page_size`, `total`. Offset pagination is enough for MVP volumes; cursor pagination is LATER.
@@ -141,6 +141,4 @@ The database repeats these as checks (defence in depth). Calculated features (em
 - Maximum password length; how a forgotten password is handled (no self-service reset and no Admin reset endpoint in the MVP).
 - Retention of `attempted_email` and IP address values in `audit_logs`.
 - Prediction idempotency (repeated clicks create separate predictions).
-- A failed prediction gets its own audit entry (proposal, not yet approved).
 - Dashboard `observed_outcomes` stays empty until U5 is decided.
-- Where the SHAP `unit` is stored (model metadata now; database field was raised in Batch 4).

@@ -1,6 +1,6 @@
 # CreditPulse – Dataset Selection
 
-**Status:** Phase 3 – Draft for review, updated with your decisions (no model training done)
+**Status:** Approved (dataset documentation, a Phase 3 deliverable; the rest of Phase 3 is not started). Amended 2027-01-02. No model training done.
 **Inspected:** read-only, on 2027-01-02. Raw files were not changed.
 **Path:** `data/raw/` (not `ml/data/`)
 
@@ -37,7 +37,7 @@
 
 ## 4. Proposed MVP Features (14) – Cash Loans Subset
 Excluded by your decisions: `EXT_SOURCE_1-3`, `CODE_GENDER`, age (`DAYS_BIRTH`), family status, family size (`CNT_FAM_MEMBERS`), `CNT_CHILDREN`.
-`NAME_CONTRACT_TYPE` is no longer a feature (it is constant in the subset). The app accepts cash-loan assessments only. Ratios and the indicator are **my proposals, calculated from verified columns**, not dataset columns.
+`NAME_CONTRACT_TYPE` is no longer a feature (it is constant in the subset). The app accepts cash-loan assessments only. Ratios and the indicator are **approved proposals, calculated from verified columns**, not dataset columns. Each feature will get three names in the Phase 3 `DATA_DICTIONARY.md` (dataset column, API/database field, model feature name); until then `DATABASE_DESIGN.md` and `API_DESIGN.md` are authoritative for the entered fields.
 
 | # | Feature | Source column(s) | How obtained | Missing (of 278,232) | Notes |
 |---|---|---|---|---|---|
@@ -91,5 +91,6 @@ Data come from a Kaggle competition. **I have not verified the competition's lic
 - **U2:** How to fill missing `DAYS_EMPLOYED` and `OCCUPATION_TYPE` (Phase 4 preprocessing).
 - **U3:** Outlier policy (Phase 3 EDA).
 - **U4:** Whether "Student", "Unemployed" and "Maternity leave" categories (very rare) are merged.
-- **U5:** How the UI handles an employment start date for pensioners or unemployed users (maps to missing + indicator).
-- **U6:** Whether `AMT_ANNUITY` missing (12 rows) is dropped or filled.
+- **U5 (resolved):** users without an employment date tick `no_employment_date` (see `DATABASE_DESIGN.md`); this maps to missing plus the indicator.
+- **U6:** Whether `AMT_ANNUITY` missing (12 rows) is dropped or filled in the **training data** (live entries always include the annuity, required at entry).
+- **U7:** Canonical names of the 14 features (Phase 3 data dictionary); the list of 18 occupation labels.

@@ -1,6 +1,6 @@
 # CreditPulse – User Roles
 
-**Status:** Phase 1 / Batch 1 – Draft for review
+**Status:** Approved (Phase 1; amended in the Phase 2 review, 2027-01-02)
 
 ## 1. Why Two Roles
 The MVP needs only one operational role and one supervisory role. Fewer roles means simpler, more testable access control. More roles are **LATER – NOT PART OF INITIAL MVP**.
@@ -17,6 +17,7 @@ Primary day-to-day user. Assesses individual borrowers.
 - View prediction results and history.
 - View SHAP explanations.
 - View the main dashboard.
+- Change own password; see the risk thresholds used on each prediction (there is no separate thresholds page for analysts).
 
 ### Admin
 Includes **all Credit Analyst capabilities**, plus:
@@ -38,7 +39,7 @@ Includes **all Credit Analyst capabilities**, plus:
 | Manage system settings | ✘ | ✔ |
 | View audit / activity log | ✘ | ✔ |
 | Change own password | ✔ | ✔ |
-| View risk thresholds (read only) | ✔ | ✔ |
+| View risk thresholds used on each prediction (no separate thresholds page) | ✔ | ✔ |
 | Deactivate / reactivate borrower | ✘ | ✔ |
 
 *Decided:* borrowers are never deleted; only an Admin can deactivate or reactivate a borrower.

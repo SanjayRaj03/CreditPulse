@@ -1,9 +1,9 @@
 # CreditPulse – System Architecture (High-Level)
 
-**Status:** Phase 2 / Batch 1 – Draft for review
+**Status:** Approved (Phase 2, Batch 1; amended 2027-01-02)
 **Scope:** MVP only (Customer Management, Risk Prediction, SHAP Explainability, Main Dashboard + Auth/RBAC). LATER features are not designed here.
-**Field-agnostic:** borrower fields and model features are unresolved until Phase 3; this document does not assume any.
-Technology names are *working assumptions* carried from the project brief; they are finalized in Batch 2.
+**Field-agnostic:** this document does not list borrower fields or model features; see `DATABASE_DESIGN.md` and `DATASET_SELECTION.md`.
+Technology choices are documented in `TECHNOLOGY_STACK.md`.
 
 ## 1. Architectural Style
 | Decision | Choice | Why | Alternatives | Trade-off |
@@ -24,13 +24,13 @@ flowchart TB
         API_C["HTTP client + auth token handling"]
     end
     subgraph BE["Backend Layer - API (modular monolith)"]
-        RT["API routers: auth, users, customers, predictions, dashboard"]
-        SEC["Security: JWT validation + role check + input validation"]
-        SVC["Services: customer, risk assessment, dashboard, user/audit"]
+        RT["API routers: auth, users, customers, predictions, dashboard, settings, audit-logs, health"]
+        SEC["Security: JWT validation + user reload + role check + login rate limit + input validation"]
+        SVC["Services: customer, risk assessment, dashboard, user, settings, audit"]
         REPO["Repositories (data access)"]
         subgraph ML["ML Layer (library, loaded at startup)"]
             PRE["Preprocessing pipeline"]
-            MOD["Model + risk thresholds"]
+            MOD["Model + calibrator"]
             SHP["SHAP explainer"]
         end
     end
@@ -55,9 +55,9 @@ flowchart TB
 | Frontend | Render pages, collect input, call API, show loading/empty/error states | Contain business rules or be trusted for security |
 | API routers | Map HTTP to service calls, schema validation (request/response) | Contain business logic or SQL |
 | Security | Authenticate JWT, enforce role per endpoint, write audit events | Rely on UI hiding |
-| Services | Business rules: create customer, run assessment, build dashboard figures, manage users | Know about HTTP details |
+| Services | Business rules: create customer, run assessment (including mapping probability to a risk category with database thresholds), build dashboard figures, manage users | Know about HTTP details |
 | Repositories | All database reads/writes via ORM | Contain business decisions |
-| ML layer | Transform features, predict probability, map to category, compute SHAP | Train models, access HTTP or DB directly |
+| ML layer | Transform features, predict calibrated probability, compute SHAP | Train models, map probabilities to risk categories (services do this with thresholds from the database), access HTTP or DB directly |
 | Database | Persist state with constraints | Store plaintext passwords |
 | Offline pipeline | Train, evaluate, calibrate, save artifacts | Run inside request handling |
 
@@ -67,7 +67,7 @@ flowchart TB
 1. **Browser ↔ API:** REST over HTTP(S), JSON bodies, `Authorization: Bearer <JWT>` header.
 2. **Router ↔ Service:** in-process function calls with validated schema objects.
 3. **Service ↔ Database:** through repositories using an ORM (parameterized queries).
-4. **Service ↔ ML layer:** in-process call with a validated input object; returns probability, category inputs and SHAP values.
+4. **Service ↔ ML layer:** in-process call with a validated input object; returns calibrated probability and SHAP values.
 5. **Offline pipeline → Runtime:** only through versioned artifacts plus a model-version record. There is no live link.
 
 ## 5. Data Flow Diagram – Risk Prediction (core flow)
@@ -85,8 +85,8 @@ sequenceDiagram
     R->>S: assess(borrower_id)
     S->>DB: Load borrower data + active model version + thresholds
     S->>S: Build input snapshot from current borrower data
-    S->>M: Validate against model schema, preprocess, predict
-    M-->>S: Probability of default
+    S->>M: Validate against model schema, preprocess, predict, calibrate
+    M-->>S: Calibrated probability of payment difficulties
     S->>M: Compute SHAP explanation
     M-->>S: Feature contributions
     S->>S: Map probability to category via thresholds
@@ -101,7 +101,7 @@ If any step fails, nothing is stored and a safe error is returned.
 ```mermaid
 flowchart LR
     DBp[("predictions")] --> Q1["Aggregate queries"]
-    DBo[("labelled observed outcomes, if any")] --> Q1
+    DBo[("observed outcomes: NOT DESIGNED YET (U5, LATER)")] --> Q1
     Q1 --> P["Section: Model Predictions (predicted)"]
     Q1 --> O["Section: Observed Outcomes (actual)"]
     P --> D["Dashboard API response"]
@@ -114,7 +114,7 @@ Aggregates are computed by the database from stored rows. Predicted and observed
 - The input snapshot is taken at request time and stored immutably with the prediction; later edits to the borrower do not change it.
 - Preprocessing used at inference is the same fitted artifact produced at training (fitted on training data only).
 - The active model version and risk thresholds are read from the database; thresholds are configurable by Admin.
-- Each prediction stores the model version so its explanation can be reproduced.
+- Each prediction stores the model version and its SHAP values, so the explanation is shown exactly as it was made.
 
 ## 8. Extensibility (without building it now)
 | Future need (LATER) | Where it plugs in |
@@ -129,7 +129,7 @@ Aggregates are computed by the database from stored rows. Predicted and observed
 - **A1:** Single-organization, single-instance deployment.
 - **A2:** SHAP cost per prediction is acceptable synchronously; to be measured in Phase 4.
 - **Decided:** SHAP values are stored with each prediction (shown in the diagrams).
-- **U2:** Artifact storage location and backup approach (local volume assumed).
+- **Decided:** model artifacts sit on a volume mounted read-only for the API and are backed up manually with the database (see `SECURITY_AND_DATA_FLOW.md`).
 - **U3:** Model update procedure (restart vs hot reload); MVP assumes restart.
-- **U4:** Whether a "loan application" is a separate entity (database batch).
+- **Decided:** no separate loan application entity.
 - **Decided:** MLflow is LATER – NOT PART OF INITIAL MVP.

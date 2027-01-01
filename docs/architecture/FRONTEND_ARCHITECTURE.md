@@ -1,6 +1,6 @@
 # CreditPulse – Frontend Architecture (MVP)
 
-**Status:** Phase 2 / Batch 6 – Draft for review. Design only: no code.
+**Status:** Approved (Phase 2, Batch 6; amended 2027-01-02). Design only: no code.
 **Consistent with:** `API_DESIGN.md` (endpoints, validation, errors), `USER_ROLES.md`, `DATABASE_DESIGN.md`, `ML_ARCHITECTURE.md` (SHAP), `TECHNOLOGY_STACK.md` (React, TypeScript, Vite, Tailwind, Recharts, Axios, Vitest).
 The frontend only displays and collects data. **Security and business rules are enforced by the API**; hiding a button is never the control.
 Pages for reports, model performance and portfolio monitoring are **LATER – NOT PART OF INITIAL MVP**.
@@ -14,10 +14,10 @@ Pages for reports, model performance and portfolio monitoring are **LATER – NO
 | `/customers/new` | Register borrower | ✔ | ✔ | POST `/customers` |
 | `/customers/:id` | Customer detail: profile, prediction history, **Assess risk** button; Deactivate/Reactivate (Admin only) | ✔ | ✔ | GET `/customers/{id}`, GET `/customers/{id}/predictions`, POST `/customers/{id}/predictions`, POST `/customers/{id}/deactivate` or `/reactivate` (AD) |
 | `/customers/:id/edit` | Edit name and financial profile | ✔ | ✔ | GET `/customers/{id}`, PATCH `/customers/{id}`, PUT `/customers/{id}/financial-profile` |
-| `/predictions/:id` | Prediction result + SHAP explanation | ✔ | ✔ | GET `/predictions/{id}`, GET `/predictions/{id}/explanation`, GET `/settings/risk-thresholds` |
+| `/predictions/:id` | Prediction result + SHAP explanation | ✔ | ✔ | GET `/predictions/{id}`, GET `/predictions/{id}/explanation` (thresholds shown are the stored `thresholds_used`) |
 | `/account/password` | Change password | ✔ | ✔ | POST `/auth/change-password`, POST `/auth/logout` |
 | `/admin/users` | User list, create, edit role/active | – | ✔ | GET/POST `/users`, PATCH `/users/{id}` |
-| `/admin/settings` | Risk thresholds (view for CA through the prediction page; edit here) | – | ✔ | GET/PUT `/settings/risk-thresholds` |
+| `/admin/settings` | Risk thresholds (edit; shows a placeholder banner while `is_placeholder` is true) | – | ✔ | GET/PUT `/settings/risk-thresholds` |
 | `/admin/audit-log` | Activity log | – | ✔ | GET `/audit-logs` |
 | `/forbidden`, `*` | 403 and 404 pages | ✔ | ✔ | – |
 
@@ -56,7 +56,7 @@ Client checks are for convenience and must **match `API_DESIGN.md`**; the server
 | Risk thresholds (Admin) | 0 < medium < high < 1 |
 | Login | No password rules client-side; a generic failure message |
 
-Amounts are shown and entered **without any currency symbol**, with **thousands separators** and **at most two decimal places** (comma for thousands, period for decimals, fixed for every user). Entries with more than two decimals are rejected with a field message. A note says amounts are in dataset units and the currency is not specified. One `AmountDisplay` component formats every amount, so no local format can hint at a currency. *The server rule on decimals is not yet in `API_DESIGN.md`, and the database column scale is not specified (see section 10).*
+Amounts are shown and entered **without any currency symbol**, with **thousands separators** and **at most two decimal places** (comma for thousands, period for decimals, fixed for every user). Entries with more than two decimals are rejected with a field message. A note says amounts are in dataset units and the currency is not specified. One `AmountDisplay` component formats every amount, so no local format can hint at a currency. *The API rejects more than two decimals (422) and the database stores two decimal places.*
 
 **Dates and times:** timestamps arrive from the API in UTC and are shown in the **user's local time with a time-zone label** (for example "14:05 IST"). The employment start date is a calendar date and is shown exactly as stored, with no time-zone shift.
 
@@ -115,7 +115,7 @@ Amounts are shown and entered **without any currency symbol**, with **thousands 
 | 409 inactive customer | "This customer is deactivated" |
 
 ## 7. Prediction and SHAP Display
-- **Prediction page shows:** probability, risk category (text badge), thresholds used, model version, target definition, timestamp, and the notice "decision support, not a lending decision". The inputs shown come from the **stored snapshot** ("as at this prediction"), which may differ from the current profile.
+- **Prediction page shows:** probability, risk category (text badge), thresholds used, model version, target definition, timestamp, and the notice "decision support, not a lending decision". If the model label starts with `dev-`, a visible "test model, not trained on real data" banner is shown. The inputs shown come from the **stored snapshot** ("as at this prediction"), which may differ from the current profile.
 - **Probability wording:** "Predicted probability of payment difficulties (Home Credit definition)". Never "default", never "actual".
 - **SHAP chart:** horizontal bars per original feature, ordered by `rank_by_impact`; bars right of centre are labelled **"raises risk"**, left **"lowers risk"** (text and shape, not colour alone). **Length is relative to the largest contribution in that one prediction.** The chart shows **no numeric SHAP values and no percentage points**, and bars are not comparable between predictions. The feature value from the snapshot appears beside each name.
 - **Notice under the chart:** "Model contribution, not cause. Bars show relative influence on the model's score, not changes in probability."
@@ -132,6 +132,5 @@ Role guards and nav links per role; employment rule (both cases, neither, both);
 
 ## 10. Unresolved
 - Exact Content Security Policy (set at deployment, Phase 8).
-- **Decimals:** the API and database do not yet state a two-decimal limit for `income_total`, `loan_amount` and `loan_annuity`, and the database column scale is unspecified. `API_DESIGN.md` and `DATABASE_DESIGN.md` are **not changed here**; they need a matching rule.
 - Whether non-amount numbers (ratios, implied term) also show at most two decimals (proposal: yes).
 - Session-expiry warning (LATER).
