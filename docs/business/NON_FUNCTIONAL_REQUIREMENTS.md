@@ -17,7 +17,7 @@ Targets marked *(proposed)* are design goals to be validated, not measured resul
 ## 2. Privacy and Data Minimization
 - Store only fields needed for identification and prediction.
 - Avoid real personal data in development; use public datasets or labelled synthetic records.
-- Sensitive attributes (for example gender, age, marital status) are identified and handled deliberately (see section 6).
+- Sensitive attributes in the chosen dataset are identified and handled deliberately (see section 6).
 
 ## 3. Performance *(proposed)*
 | ID | Target |
@@ -31,7 +31,7 @@ Targets marked *(proposed)* are design goals to be validated, not measured resul
 ## 4. Reliability and Data Integrity
 - Database constraints (keys, not-null, checks) protect integrity.
 - Failed predictions return a clear error and store no partial record.
-- Each prediction is traceable to a model version and input snapshot.
+- Each prediction is traceable to the model version and an immutable snapshot of the inputs used. Later edits to borrower data do not alter stored predictions.
 
 ## 5. Reproducibility and ML Quality
 | ID | Requirement |
@@ -43,9 +43,16 @@ Targets marked *(proposed)* are design goals to be validated, not measured resul
 | NFR-ML-5 | No retraining inside the prediction API |
 
 ## 6. Responsible AI
+**MVP:**
 - Document dataset population, target definition and limitations in a model card.
-- Identify sensitive attributes; assess performance across relevant groups where lawful and appropriate.
+- Identify and document sensitive attributes in the chosen dataset.
+- Document potential sources of bias.
 - Do not treat protected characteristics as ordinary decision features without explicit review.
+- MVP makes no claims about fairness or equal performance across groups.
+
+**LATER – NOT PART OF INITIAL MVP:** an extensive fairness evaluation framework, including model performance assessment across groups where lawful and appropriate.
+
+**MVP (continued):**
 - Explanations avoid causal claims.
 - No claim of regulatory compliance.
 - Human review of every lending decision.
