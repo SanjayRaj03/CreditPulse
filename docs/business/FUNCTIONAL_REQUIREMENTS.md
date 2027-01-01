@@ -25,7 +25,7 @@ Roles: **CA** = Credit Analyst, **AD** = Admin. All items below are **MVP** unle
 | FR-CM-5 | View borrower detail including stored prediction history |
 | FR-CM-6 | Validate all inputs (types, ranges, required fields) and reject invalid data with clear messages |
 | FR-CM-7 | Collect only data needed for prediction and identification (data minimization) |
-| FR-CM-8 | **Batch 2 must map every feature of the selected model to how CreditPulse obtains it:** (a) entered by a user, (b) calculated by the system from other fields, or (c) not available. Borrower fields are defined only from this mapping; none are assumed beforehand. Features in category (c) must be resolved (excluded, or handled by a documented method) before the model is used |
+| FR-CM-8 | **The Phase 3 (Dataset Collection & EDA) feature mapping must map every feature of the selected model to how CreditPulse obtains it:** (a) entered by a user, (b) calculated by the system from other fields, or (c) not available. Borrower fields are defined only from this mapping; none are assumed beforehand. Features in category (c) must be resolved (excluded, or handled by a documented method) before the model is used |
 
 ## 3. Module B – Credit Risk Prediction
 | ID | Requirement |
