@@ -13,7 +13,7 @@ Roles: **CA** = Credit Analyst, **AD** = Admin. All items below are **MVP** unle
 | FR-AUTH-5 | Admin can review an activity (audit) log | AD |
 | FR-AUTH-6 | Admin manages system settings (for example risk thresholds) | AD |
 
-*Assumption: no public self-registration in MVP; Admin creates accounts (U1).*
+*Decision: user accounts are created **by an Admin only**. There is no self-registration. The first Admin is created by a one-time command-line script (see `API_DESIGN.md`).*
 
 ## 2. Module A – Customer Management
 | ID | Requirement |
@@ -78,7 +78,7 @@ Roles: **CA** = Credit Analyst, **AD** = Admin. All items below are **MVP** unle
 | Loan application lifecycle management | Product |
 
 ## 7. Unresolved Decisions
-- **U1:** Self-registration versus Admin-created accounts (assumed Admin-created).
+- **U1 (resolved):** accounts are created by an Admin only; no self-registration.
 - **U2:** Whether SHAP values are stored per prediction or recomputed on demand (decide in architecture).
 - **U3:** Borrower fields are unresolved; defined only by the Batch 2 feature mapping (FR-CM-8).
 - **U5:** Source and storage of labelled observed outcomes (for FR-DB-5) is unresolved.

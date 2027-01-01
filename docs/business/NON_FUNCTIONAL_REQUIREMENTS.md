@@ -6,7 +6,7 @@ Targets marked *(proposed)* are design goals to be validated, not measured resul
 ## 1. Security
 | ID | Requirement |
 |---|---|
-| NFR-SEC-1 | Passwords hashed with a strong adaptive algorithm (for example bcrypt or Argon2); never stored or logged in plaintext |
+| NFR-SEC-1 | Passwords hashed with a strong adaptive algorithm (Argon2); never stored or logged in plaintext |
 | NFR-SEC-2 | JWT with expiry; secrets loaded from environment variables, never committed |
 | NFR-SEC-3 | Server-side role checks on every protected endpoint |
 | NFR-SEC-4 | All input validated by schema; database access via an ORM / parameterized queries (SQL injection prevention) |

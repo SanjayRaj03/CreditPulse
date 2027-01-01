@@ -27,7 +27,7 @@
 | Pydantic | MVP | Input/output validation (requirement FR-CM-6, FR-CR-2) | Manual validation | None significant; it is built into FastAPI |
 | SQLAlchemy (ORM) | MVP | Parameterized queries (SQL injection prevention); repository layer | Raw SQL | ORM hides some SQL; raw SQL gives more control |
 | Alembic (migrations) | MVP | Tracks database schema changes in versions | Manual SQL scripts | Small learning cost |
-| JWT (PyJWT) + Argon2 password hashing | MVP | Meets authentication requirements; Argon2 is a modern, memory-hard password hash | Server sessions; bcrypt | JWTs cannot be easily revoked before expiry; short lifetimes needed. Argon2 uses more memory per login than bcrypt |
+| JWT (PyJWT, HS256) + Argon2 password hashing (library defaults) | MVP | Meets authentication requirements; Argon2 is a modern, memory-hard password hash; HS256 is enough because only the API signs and checks tokens | Server sessions; bcrypt; RS256 | JWTs cannot be easily revoked before expiry; short lifetimes needed. Argon2 uses more memory per login than bcrypt. HS256 means the signing secret must be kept private |
 | pytest | MVP | Standard Python testing | unittest | None significant |
 
 ### Machine Learning (offline training and in-process inference)
@@ -46,6 +46,7 @@
 | Git + GitHub | MVP | Version control and history | GitLab | Equivalent; GitHub is the project brief's choice |
 | **MLflow** | **LATER – NOT PART OF INITIAL MVP** – see section 3 | Tracks experiments | A results file (JSON/CSV) plus a model-version table | MLflow is a full tool to run; a simple record is easier but has less comparison UI |
 | **Docker + Docker Compose** | **MVP (partly)** – see section 3 | Same setup on every machine | Manual installs | Extra tool to learn; slower on Windows |
+| **Caddy (reverse proxy)** | **MVP, deployment only (Phase 8)** | Terminates HTTPS, serves the built frontend, forwards API calls, sets security headers and the CSP; keeps the API and database off the public network | Nginx | Caddy is simpler to configure; Nginx is more widely used. Not used in local development. Version to be verified from official documentation before pinning |
 | Message queue, cache, Kubernetes, cloud services | LATER | Not needed at MVP size | – | – |
 
 ## 3. The Two Questions You Asked

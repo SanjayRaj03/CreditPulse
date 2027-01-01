@@ -108,6 +108,7 @@ erDiagram
         bigint entity_id "nullable"
         jsonb details
         varchar ip_address
+        varchar attempted_email "nullable, indexed"
         timestamptz created_at
     }
 ```
@@ -123,7 +124,7 @@ erDiagram
 | `predictions` | One immutable result per request | `probability` between 0 and 1; `risk_category` in (`low`, `medium`, `high`); **check: 0 < `threshold_medium` < `threshold_high` < 1** (copied thresholds must be ordered); `input_snapshot` not null; foreign keys use RESTRICT (no cascading delete); the application never updates or deletes rows |
 | `prediction_explanations` | Stored SHAP values | unique (`prediction_id`, `feature_name`); `shap_value` not null |
 | `system_settings` | Admin-configurable settings, for example the two risk thresholds | key is primary key. The threshold setting is validated by the application: `threshold_medium` < `threshold_high`, both between 0 and 1, and a save that breaks this is rejected. The database also re-checks the copy stored on each prediction |
-| `audit_logs` | Activity log (append-only) | `user_id` nullable (failed logins); `details` must not hold passwords or full financial data |
+| `audit_logs` | Activity log (append-only) | `user_id` nullable (failed logins); **`attempted_email` nullable**, filled **only** for failed-login events **and failed change-password events** (stored lower-case, length-limited; for change-password it holds the user's own email) and empty for all other events; `details` must not hold passwords or full financial data |
 
 **Transaction and integrity rules (application level for the MVP)**
 - **Creating a borrower:** the `customers` row and its `financial_profiles` row are saved in **one transaction**. If either fails, neither is saved, so a customer never exists without a profile.
@@ -159,6 +160,7 @@ erDiagram
 | `prediction_explanations(prediction_id)` (covered by unique key) | Load an explanation |
 | `model_versions(is_active)` partial unique | One active model |
 | `audit_logs(created_at)`; `(user_id)`; `(entity_type, entity_id)` | Admin activity review |
+| `audit_logs(attempted_email, created_at)`; `(ip_address, created_at)` | Failed-login limit: counting recent failures by email and by IP address (see `API_DESIGN.md`) |
 
 ## 7. Dashboard Support
 - **Customers and predictions counts, risk distribution, predicted high-risk count:** computed from `customers` and `predictions` (labelled "Predicted").
@@ -173,3 +175,4 @@ erDiagram
 - **U2b:** Retention and privacy rules for identification fields (only fictional data is used for now).
 - **U6b:** How missing annuity values in the training data are handled (Phase 4).
 - **U-new:** Whether to add database-level immutability later (LATER).
+- **U9:** Retention period for `attempted_email` and `ip_address` values. A mistyped password could be entered in the email field, so these values are personal data and should be deleted after a set period.

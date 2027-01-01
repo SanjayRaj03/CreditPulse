@@ -39,7 +39,7 @@ flowchart TB
     subgraph OFF["Offline ML pipeline (not part of runtime API)"]
         TR["Data prep, training, evaluation, calibration, explainability"]
     end
-    U --> UI --> API_C -->|"HTTPS REST/JSON + JWT"| RT
+    U --> UI --> API_C -->|"HTTPS"| PROXY["Caddy reverse proxy (deployment): HTTPS, security headers, serves built frontend"] -->|"internal network: REST/JSON + JWT"| RT
     RT --> SEC --> SVC
     SVC --> REPO --> DB
     SVC --> PRE --> MOD --> SHP
@@ -51,6 +51,7 @@ flowchart TB
 ## 3. Layers and Responsibilities
 | Layer | Responsibility | Must NOT |
 |---|---|---|
+| Reverse proxy (deployment only) | Caddy: terminate HTTPS, serve the built frontend, forward API requests, set security headers and CSP, pass the client IP address | Contain business logic |
 | Frontend | Render pages, collect input, call API, show loading/empty/error states | Contain business rules or be trusted for security |
 | API routers | Map HTTP to service calls, schema validation (request/response) | Contain business logic or SQL |
 | Security | Authenticate JWT, enforce role per endpoint, write audit events | Rely on UI hiding |

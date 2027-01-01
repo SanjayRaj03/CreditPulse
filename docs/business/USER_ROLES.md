@@ -37,17 +37,21 @@ Includes **all Credit Analyst capabilities**, plus:
 | Manage user accounts | ✘ | ✔ |
 | Manage system settings | ✘ | ✔ |
 | View audit / activity log | ✘ | ✔ |
+| Change own password | ✔ | ✔ |
+| View risk thresholds (read only) | ✔ | ✔ |
+| Deactivate / reactivate borrower | ✘ | ✔ |
 
-*Unresolved:* whether borrower deletion exists in MVP, and who may do it (assumed: soft-deactivate only, Admin). Decide in Batch 3.
+*Decided:* borrowers are never deleted; only an Admin can deactivate or reactivate a borrower.
 
 ## 4. Access Control Approach
-- Role is stored on the user record and embedded in the JWT.
+- The role is stored on the user record in the database. The token identifies the user, but **the server reloads the user (role and active status) from the database on every request**, so a role change or deactivation applies immediately.
 - Every protected API endpoint checks the role on the server. Hiding buttons in the UI is a convenience only, never the security control.
 - Unauthorized requests return 401 (not authenticated) or 403 (not permitted).
 - Inactive users cannot log in.
 
 ## 5. Guardrails
-- Admin accounts are created by an existing Admin (initial Admin seeded from environment configuration, not hard-coded credentials).
+- The **first Admin is created by a one-time command-line script**, with the password entered at run time (never stored in code or configuration); the script refuses to run if an Admin already exists.
+- All other accounts, including further Admins, are created by an existing Admin. There is no self-registration.
 - An Admin should not be able to remove the last active Admin.
 - Role changes and user management actions are audit-logged.
 
