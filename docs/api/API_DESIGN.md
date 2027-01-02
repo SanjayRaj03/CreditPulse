@@ -77,7 +77,7 @@ Deactivate/reactivate restricted to Admin is **approved**. Editing a profile nev
 | POST `/customers/{id}/predictions` | CA, AD | **No body.** Uses the customer's current stored profile | 201: `prediction` (id, customer_id, `probability`, `risk_category`, `thresholds_used` {medium, high}, `model_version` {id, label, target_definition}, `input_snapshot`, created_at) and `explanation` (below), plus a decision-support notice | 404 customer; 409 customer inactive; 422 profile cannot be scored; 503 no active model or model failed to load |
 | GET `/customers/{id}/predictions` | CA, AD | `page`, `page_size` | 200: history, newest first (summary only) | 404 |
 | GET `/predictions/{id}` | CA, AD | – | 200: stored prediction with snapshot | 404 |
-| GET `/predictions/{id}/explanation` | CA, AD | – | 200: **stored** SHAP: `base_value`, `unit` (from `model_versions.shap_unit`), `contributions` [{`feature_name` (canonical name from the Phase 3 data dictionary), `shap_value`, `rank_by_impact`, `direction`: raises / lowers risk}], wording notice ("model contribution, not cause"). Read from `prediction_explanations`; never recomputed | 404 |
+| GET `/predictions/{id}/explanation` | CA, AD | – | 200: **stored** SHAP: `base_value`, `unit` (from `model_versions.shap_unit`), `contributions` [{`feature_name` (canonical name from the Phase 3 data dictionary), `shap_value`, `rank_by_impact`, `direction`: `raises_risk`, `lowers_risk`, or `neutral` (when `shap_value == 0`)}], wording notice ("model contribution, not cause"). Read from `prediction_explanations`; never recomputed | 404 |
 
 Predictions have **no update or delete endpoint**. The client cannot send its own inputs: the server builds the snapshot from the stored profile.
 

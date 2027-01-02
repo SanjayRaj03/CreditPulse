@@ -29,7 +29,7 @@ class FeatureContribution:
     feature_name: str
     shap_value: float
     rank_by_impact: int
-    direction: str  # "raises_risk" or "lowers_risk"
+    direction: str  # "raises_risk", "lowers_risk", or "neutral"
 
 
 @dataclass(frozen=True)
@@ -157,7 +157,9 @@ class CreditRiskPredictor:
                 feature_name=feat,
                 shap_value=val,
                 rank_by_impact=rank,
-                direction="raises_risk" if val >= 0.0 else "lowers_risk",
+                direction=(
+                    "raises_risk" if val > 0.0 else ("lowers_risk" if val < 0.0 else "neutral")
+                ),
             )
             for rank, (feat, val) in enumerate(ordered_items, start=1)
         )
