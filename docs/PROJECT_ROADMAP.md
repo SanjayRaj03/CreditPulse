@@ -1,6 +1,6 @@
 # CreditPulse – Project Roadmap
 
-**Last updated:** 2027-01-02 (Phase 3 complete)
+**Last updated:** 2027-01-02 (Phase 4 complete)
 This shows **actual status** only. No durations are given because none have been estimated; effort estimates will be proposed after Phase 3 when the data work is known.
 Status key: Done · In progress · Not started.
 
@@ -10,7 +10,7 @@ Status key: Done · In progress · Not started.
 | 1 – Requirements Analysis | **Done** | Six business documents approved (with later amendments) |
 | 2 – System Design and Architecture | **Phase 2 complete** | Batches 1–8 approved; the 27 review findings are fixed (`CHANGELOG.md`) |
 | 3 – Dataset Collection and EDA | **Done** | Batches 1–2 approved: `DATASET_SELECTION.md`, `DATA_DICTIONARY.md`, `DATA_QUALITY_REPORT.md`, `PREPROCESSING_PLAN.md`, `.venv` + pinned `requirements.txt` (Python 3.13), `ml/data/` loader/split/profiler, `ml/features/` shared feature module, and 22 passing tests. *(Kaggle licence check and U5 observed-outcome source remain open)* |
-| 4 – Machine Learning Development | Not started | No training done; **no model or metrics exist** |
+| 4 – Machine Learning Development | **Done** | Batches 1–3 approved: `ml/preprocessing/`, `ml/training/`, `ml/evaluation/`, `ml/explainability/`, `ml/inference/`; `HistGradientBoostingClassifier` + Sigmoid calibration (`v1.0.0`, thresholds `0.08 / 0.15`, test ROC-AUC `0.6946`, PR-AUC `0.1755`, Brier `0.073292`); `BASELINE_EVALUATION.md`, `MODEL_COMPARISON.md`, `CALIBRATION_AND_THRESHOLDS.md`, `MODEL_CARD.md`; versioned Joblib bundle + SHA-256 in gitignored `ml/artifacts/v1.0.0/`; 41 passing tests (`xgboost` excluded from deployment runtime) |
 | 5 – Backend Development | Not started | No code exists |
 | 6 – Frontend Development | Not started | No code exists |
 | 7 – Integration, Testing and QA | Not started | – |
@@ -47,8 +47,8 @@ flowchart LR
 - Frontend needs the API contract (`API_DESIGN.md`), not the finished backend.
 
 ## 3. Next Steps
-1. Phase 3 is complete. Phase 4 has **not** been started and waits for your go-ahead.
-2. Start Phase 4, Batch 1 when you decide: verify remaining ML libraries (XGBoost, SHAP) on **Python 3.13** and build the Phase 4 preprocessing pipeline fitted on training data only.
+1. Phase 4 is complete. Phase 5 has **not** been started and waits for your go-ahead.
+2. Start Phase 5, Batch 1 when you decide: FastAPI project skeleton, configuration, database models/migrations, authentication (Argon2, JWT HS256, rate limiting, first-Admin script), users endpoints, audit base, and `/health`.
 
 ## 4. MVP Scope and LATER Roadmap
 **MVP:** customer management, risk prediction, SHAP explanations, one dashboard, Credit Analyst and Admin roles.
@@ -62,19 +62,19 @@ flowchart LR
 | `docs/architecture/` | SYSTEM_ARCHITECTURE, TECHNOLOGY_STACK, FRONTEND_ARCHITECTURE, SECURITY_AND_DATA_FLOW, ARCHITECTURE_SUMMARY | Approved |
 | `docs/data/` | DATASET_SELECTION, DATA_DICTIONARY, DATA_QUALITY_REPORT | Approved |
 | `docs/database/` | DATABASE_DESIGN | Approved |
-| `docs/ml/` | ML_ARCHITECTURE, PREPROCESSING_PLAN | Approved. Model card planned for Phase 4 |
+| `docs/ml/` | ML_ARCHITECTURE, PREPROCESSING_PLAN, BASELINE_EVALUATION, MODEL_COMPARISON, CALIBRATION_AND_THRESHOLDS, MODEL_CARD | Approved |
 | `docs/api/` | API_DESIGN | Approved |
 | `docs/` | `CHANGELOG.md` (review history), this roadmap | Current |
 | Not planned | `PROJECT_RISKS.md` and `API_MODULES.md` (decided not to create; risks are in `ARCHITECTURE_SUMMARY.md`, section 4, and modules are covered by `API_DESIGN.md`) | – |
 
 ## 6. Batch Plan for Phases 3–8
-**Status:** Phase 3 batches (3.1, 3.2) are **Done**. Phases 4–8 have **not started**. Scope comes from the existing documents only; no new features. 16 batches in total.
+**Status:** Phase 3 (3.1, 3.2) and Phase 4 (4.1, 4.2, 4.3) are **Done**. Phases 5–8 have **not started**. Scope comes from the existing documents only; no new features. 16 batches in total.
 **Working rule for every batch** (same as Phase 2): deliver one batch, summarize (what was done, files, decisions, open items), ask three interview questions, then **stop for your approval**. Tests are written with the code in each batch. No effort estimates are given yet.
 
 | Phase | Batches | Count |
 |---|---|:-:|
 | 3 – Dataset and EDA | 3.1, 3.2 (**Done**) | 2 |
-| 4 – Machine learning | 4.1, 4.2, 4.3 | 3 |
+| 4 – Machine learning | 4.1, 4.2, 4.3 (**Done**) | 3 |
 | 5 – Backend | 5.1, 5.2, 5.3, 5.4 | 4 |
 | 6 – Frontend | 6.1, 6.2, 6.3 | 3 |
 | 7 – Integration and testing | 7.1, 7.2 | 2 |
