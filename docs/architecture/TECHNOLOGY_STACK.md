@@ -65,7 +65,7 @@ Versions below are the latest releases **reported by web search of the official 
 
 | Component | Reported latest | Confidence |
 |---|---|---|
-| Python | 3.15.3 (target is 3.14 after the install test; see section 5) | Medium |
+| Python | 3.15.3 (approved project target: **Python 3.13**; verified locally on 3.13.5) | Medium |
 | FastAPI | 0.170.9 | Medium |
 | Pydantic | 2.14.4 | Medium |
 | SQLAlchemy | 2.1.10 (2.0 series: 2.0.59) | Medium |
@@ -88,6 +88,6 @@ Versions below are the latest releases **reported by web search of the official 
 **Version policy (approved):** prefer stable, widely used releases over the newest; make sure ML libraries support the chosen Python version (they often lag a new Python release); pin exact versions. PostgreSQL: choose a supported major version rather than automatically the newest.
 
 ## 5. Assumptions and Unresolved Decisions
-- **U1:** Target Python 3.14, subject to an install test of all ML libraries (scikit-learn, XGBoost, SHAP, pandas, NumPy, Joblib). If any fails, choose the newest Python version that works for all. PostgreSQL version to pin is still unresolved.
+- **U1 (resolved for Python):** **Python 3.13** is accepted (verified locally on 3.13.5 with Phase 3 packages pinned in `requirements.txt`; full ML-library install check with XGBoost and SHAP runs in Phase 4.1). PostgreSQL version to pin is still unresolved.
 - **U2:** XGBoost kept only if it clearly outperforms simpler models.
 - **U3:** Argon2 library (name to be chosen at implementation) and Caddy version to pin (check official documentation).

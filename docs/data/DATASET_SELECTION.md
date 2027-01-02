@@ -67,7 +67,7 @@ Excluded by your decisions: `EXT_SOURCE_1-3`, `CODE_GENDER`, age (`DAYS_BIRTH`),
 
 ## 6. Data Handling Decisions
 - **`DAYS_EMPLOYED` = 365243:** treated as **missing**, plus an indicator feature (#11). In the cash subset this affects 52,008 rows (18.69%): 51,993 Pensioners and 15 Unemployed. The value is a placeholder, not a real duration. How to fill the missing values is a Phase 4 choice.
-- **Outliers:** **not removed** in this document. Outlier analysis and policy are left to Phase 3 EDA (for example, the 117,000,000 income).
+- **Outliers:** **not removed** (approved in Phase 3 Batch 1). Ratios are calculated from raw values first, then amounts and ratios are capped at the training 99.5th percentile inside the pipeline (`log1p` for Logistic Regression only).
 - **Currency:** the dataset does not state a currency, and **it must not be assumed to be INR** (or any other currency). The UI and reports must show amounts without a currency symbol, or with a clearly labelled "dataset units".
 
 ## 7. Limitations
@@ -89,8 +89,8 @@ Data come from a Kaggle competition. **I have not verified the competition's lic
 ## 9. Unresolved Decisions
 - **U1:** Licence terms.
 - **U2:** How to fill missing `DAYS_EMPLOYED` and `OCCUPATION_TYPE` (Phase 4 preprocessing).
-- **U3:** Outlier policy (Phase 3 EDA).
-- **U4:** Whether "Student", "Unemployed" and "Maternity leave" categories (very rare) are merged.
+- **U3 (resolved):** Outlier policy approved in `DATA_QUALITY_REPORT.md` (raw ratios first, cap at training 99.5th percentile, `log1p` for Logistic Regression only; no rows dropped).
+- **U4 (resolved):** `income_type` categories with < 100 training rows (`Student`, `Unemployed`, `Maternity leave`) are grouped into `"Other"` inside the pipeline; `Academic degree` is merged into `Higher education`.
 - **U5 (resolved):** users without an employment date tick `no_employment_date` (see `DATABASE_DESIGN.md`); this maps to missing plus the indicator.
-- **U6:** Whether `AMT_ANNUITY` missing (12 rows) is dropped or filled in the **training data** (live entries always include the annuity, required at entry).
-- **U7:** Canonical names of the 14 features (Phase 3 data dictionary); the list of 18 occupation labels.
+- **U6 (resolved):** Missing `AMT_ANNUITY` in training data (6 rows in train) is imputed with the training median inside the pipeline (live entries always include the annuity).
+- **U7 (resolved):** Canonical names of the 14 features and all 18 occupation labels are documented in `DATA_DICTIONARY.md`.

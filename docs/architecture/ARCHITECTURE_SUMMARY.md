@@ -36,7 +36,7 @@ flowchart TB
 | Borrowers | Individuals; cash loans only | Closest match to personal loans; revolving loans behave differently (5.48% vs 8.35% positives) |
 | Target | Home Credit `TARGET`, wording unchanged | Never reinterpret the provider's definition |
 | Architecture | Modular monolith, in-process ML, offline training | Simple; no network hop; never trains on request |
-| Stack | React + TypeScript + Vite + Tailwind + Recharts; FastAPI + SQLAlchemy + Pydantic; PostgreSQL; scikit-learn, XGBoost (only if better), SHAP, Joblib; Docker Compose; Caddy for deployment; Python 3.14 target after an install test | One language for API and ML; mature libraries. MLflow is LATER |
+| Stack | React + TypeScript + Vite + Tailwind + Recharts; FastAPI + SQLAlchemy + Pydantic; PostgreSQL; scikit-learn, XGBoost (only if better), SHAP, Joblib; Docker Compose; Caddy for deployment; **Python 3.13** accepted (verified locally on 3.13.5) | One language for API and ML; mature libraries. MLflow is LATER |
 | Features | 14 features: 9 entered, 5 calculated. Excluded: `EXT_SOURCE_1-3`, gender, age, family status, family size, children | Data minimization; fairness risk. Education, occupation, housing and income type kept as **possible proxies** |
 | Missing data | 365243 becomes missing plus an indicator; occupation missing is its own category; a "no employment date" flag replaces a blank date | Missing is meaningful, not an error |
 | Database | 8 tables; borrowers deactivated, never deleted; loan fields inside the financial profile | Audit and simplicity |
@@ -70,7 +70,7 @@ flowchart TB
 | Licence terms unverified | Business | Check the Kaggle page in Phase 3 |
 | Model performance unknown; may be weak | Technical | Report honestly; baseline comparison; no promised numbers |
 | Train/serve mismatch (employment days, ratios) | Technical | Shared feature module and parity test |
-| Library versions (Python 3.14 install test; Joblib files tied to versions) | Technical | Install test first; pin versions |
+| Library versions (Python 3.13 full ML-library install check; Joblib files tied to versions) | Technical | Install check in Phase 4.1; pin versions |
 | Unsafe model file, XSS token theft, brute force, secrets and logs | Security | See `SECURITY_AND_DATA_FLOW.md` threat table |
 | Real personal data loaded by mistake | Privacy | Rule: fictional or public data only until retention and erasure exist |
 | Observed-outcome source undefined (dashboard panel stays empty) | Scope | Shown as "No observed outcome data"; decide later |
@@ -78,8 +78,8 @@ flowchart TB
 ## 5. Open Items by Phase
 | Phase | Open items |
 |---|---|
-| 3 – Data and EDA | Licence; outlier policy; the 18 occupation labels; canonical names for the 14 features; source of observed outcomes (U5); treatment of annuity's 12 missing rows |
-| 4 – ML | Fill method for employment length; rare-category threshold and merging; folds; calibration method; threshold values and cost ratio; which models win; XGBoost kept or not; SHAP unit per model; Python 3.14 install test |
+| 3 – Data and EDA | Licence; source of observed outcomes (U5); Batch 2 EDA notebook and preprocessing plan |
+| 4 – ML | Fill method for employment length; folds; calibration method; threshold values and cost ratio; which models win; XGBoost kept or not; SHAP unit per model; Python 3.13 install check for XGBoost/SHAP |
 | 5 – Backend | Argon2 library; password maximum length; prediction idempotency; failed-prediction audit; retention of `attempted_email` and IP; implementation of the model release script |
 | 6 – Frontend | Session-expiry warning (LATER); final feature display names |
 | 7 – Testing | Per-endpoint role tests; parity and additivity tests; security checks |

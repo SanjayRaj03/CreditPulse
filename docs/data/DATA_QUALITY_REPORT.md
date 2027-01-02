@@ -1,6 +1,6 @@
 # CreditPulse – Data Quality Report (Phase 3, Batch 1)
 
-**Status:** Phase 3 / Batch 1 – Draft for review.
+**Status:** Approved (Phase 3, Batch 1; rules finalized 2027-01-02).
 **Reproduced by:** `python -m ml.data.profile_data` (read-only on `data/raw/application_train.csv`).
 **Scope:** Cash loans only (`NAME_CONTRACT_TYPE == "Cash loans"`, **278,232** rows). No preprocessing or model training has been performed.
 
@@ -100,12 +100,12 @@ Training base rate (`TARGET = 1`): **8.35%**. These are descriptive associations
 
 ---
 
-## 7. Proposed Rules – Awaiting Your Approval (Not Yet Applied)
+## 7. Approved Preprocessing Rules (To Be Applied in Phase 4, Fitted on Training Split Only)
 
-No preprocessing or row deletion has been applied. Please approve or adjust these rules for Phase 4:
+No preprocessing or row deletion has been applied in Batch 1. The following rules are **approved** for Phase 4 implementation:
 
-| Topic | Proposed rule (fitted on **training split only**) | Reason |
+| Topic | Approved rule (fitted on **training split only**) | Reason |
 |---|---|---|
-| **Outliers (amounts & ratios)** | **Do not drop rows.** Inside the preprocessing pipeline, winsorize (cap) `income_total`, `loan_amount`, `loan_annuity`, `loan_to_income_ratio`, and `payment_to_income_ratio` at the training set's **99.5th (or 99th) percentile**, and apply `log1p` to skewed amounts for Logistic Regression | Protects Logistic Regression from the 117M income outlier without discarding real records or leaking test statistics; tree models are robust either way |
-| **Rare categories** | Inside the preprocessing pipeline, group any category with **< 100 training rows** into `"Other"` (keeps DB original values untouched). Under this rule: `Maternity leave` (2), `Unemployed` (9), `Student` (12), and `Academic degree` (95) map to `"Other"`, while all 18 occupations (min 303 in train) and all 6 housing types (min 716 in train) remain separate | Prevents high-variance coefficients on 2–12 row categories while preserving every occupation and housing label; unseen live categories also map safely to `"Other"` |
-| **Missing `AMT_ANNUITY` (6 rows in train)** | Impute with the **training median** inside the pipeline (live API always requires `loan_annuity`) | Keeps all rows consistent with the 70/15/15 split and handles any future missing value safely |
+| **Outliers (amounts & ratios)** | **Do not drop rows.** Calculate `loan_to_income_ratio`, `payment_to_income_ratio`, and `implied_loan_term` from **raw values first**, then cap (winsorize) `income_total`, `loan_amount`, `loan_annuity`, `loan_to_income_ratio`, and `payment_to_income_ratio` at the training **99.5th percentile**. Apply `log1p` to skewed amounts for **Logistic Regression only** | Preserves true ratio semantics before capping, protects Logistic Regression from the 117M income outlier without discarding real records or leaking test statistics, and keeps tree inputs untransformed by log |
+| **Rare categories** | Inside the preprocessing pipeline only (database keeps original labels untouched): group `income_type` categories with **< 100 training rows** into `"Other"` (`Maternity leave` [2], `Unemployed` [9], `Student` [12]), and merge `Academic degree` (95) into `Higher education` for `education_type`. All 18 occupations (min 303 in train) and all 6 housing types (min 716 in train) remain separate; unseen live categories map safely to `"Other"` | Prevents high-variance coefficients on tiny categories while using domain-sensible grouping for `Academic degree` |
+| **Missing `AMT_ANNUITY` (6 rows in train)** | Impute with the **training median** inside the pipeline (live API always requires `loan_annuity`) | Keeps all rows consistent with the 70/15/15 split and handles any missing value safely |

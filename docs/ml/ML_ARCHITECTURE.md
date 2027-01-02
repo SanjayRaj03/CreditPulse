@@ -32,12 +32,12 @@ Every value learned (medians, category counts, caps) is computed from the **trai
 
 | Problem | Treatment | Notes |
 |---|---|---|
-| Missing `AMT_ANNUITY` (12 rows) | Fill with training median | Open item: drop instead (Phase 4). Training data only: live entries always include the annuity (required at entry) |
+| Missing `AMT_ANNUITY` (12 rows; 6 in train) | **Impute with training median** (approved) | Training data only: live entries always include the annuity (required at entry) |
 | `DAYS_EMPLOYED` = 365243 | Converted to **missing**; indicator feature set to 1 | Approved decision. Live input with no employment date takes the same path |
 | Missing employment length | Tree models may handle missing values natively; Logistic Regression uses a training-median fill. The indicator keeps the "was missing" signal | Choice decided by validation results |
 | Missing `OCCUPATION_TYPE` (31.92%) | Own category, "Not stated" | Needs no fitting; missing is informative, not an error |
-| Rare categories (for example Student 15, Unemployed 15, Maternity leave 2) | Categories below a minimum training count are grouped into "Other" **inside the pipeline**. The database keeps the original value | Minimum count is **unresolved** (chosen from training counts); unseen live categories also go to "Other" |
-| Outliers (for example income up to 117,000,000) | **Policy is Phase 3 EDA.** Architecture allows: log transform of amounts and/or caps at training-set percentiles | Trees are mostly insensitive; Logistic Regression is sensitive. No rows are deleted by default |
+| Rare categories (`NAME_INCOME_TYPE`, `NAME_EDUCATION_TYPE`) | **Approved:** group `income_type` categories with **< 100 training rows** into `"Other"` (`Maternity leave`, `Unemployed`, `Student`); merge `Academic degree` into `Higher education` inside the pipeline. The database keeps original values | All 18 occupations (min 303) and 6 housing types (min 716) stay separate; unseen live categories map to `"Other"` |
+| Outliers (for example income up to 117,000,000) | **Approved:** do not drop rows. Compute ratios from **raw values first**, then cap amounts and ratios at the **training 99.5th percentile**. Apply `log1p` to skewed amounts for **Logistic Regression only** | Trees receive capped values without `log1p`; Logistic Regression gets capped + `log1p` + scaling |
 | Encoding and scaling | One-hot for categories; scaling only for Logistic Regression | Fitted on train |
 
 **Leakage rule:** preprocessing and model are one pipeline object fitted by one call on the training part. Validation and test data never influence it.
@@ -103,7 +103,7 @@ Each model version gets its own folder, referenced by `model_versions`:
 - A metadata file: version label, feature list, target definition, training population, seed (42), split sizes, library versions, **SHAP output unit**, validation and test metrics, recommended starting thresholds;
 - A SHA-256 hash of the Joblib file (stored in the database).
 
-**Security and safety rules:** Joblib files can run code when loaded, so the API loads **only files produced by our own pipeline**, verifies the hash first, and is never given user-uploaded models. The artifact folder is mounted **read-only for the API**; only the offline training pipeline can write to it. Joblib files are tied to library versions; the runtime environment must match the recorded versions (pinned, and covered by the Python 3.14 install test). Only one version is active; the release script described in `DATABASE_DESIGN.md` activates it (after the hash check) and writes an audit entry.
+**Security and safety rules:** Joblib files can run code when loaded, so the API loads **only files produced by our own pipeline**, verifies the hash first, and is never given user-uploaded models. The artifact folder is mounted **read-only for the API**; only the offline training pipeline can write to it. Joblib files are tied to library versions; the runtime environment must match the recorded versions (pinned on **Python 3.13**, verified in Phase 4.1). Only one version is active; the release script described in `DATABASE_DESIGN.md` activates it (after the hash check) and writes an audit entry.
 
 ## 10. Same Feature Code for Training and Prediction
 - **One shared feature module** converts the approved entered inputs into model features (employment length, the indicator and the three ratios). **Both** the training pipeline and the API call it. Nothing is re-implemented in the backend.
@@ -112,7 +112,7 @@ Each model version gets its own folder, referenced by `model_versions`:
 - The API validates input before the module (Pydantic) and never trains.
 
 ## 11. Unresolved
-- Rare-category minimum count; outlier policy (Phase 3); annuity handling.
+- Fill method for missing `employment_days` (tree native vs training median for Logistic Regression).
 - Number of cross-validation folds (tuning and calibration).
 - Threshold values; cost ratio.
 - Which models beat the baseline (results unknown).

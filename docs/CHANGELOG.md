@@ -2,6 +2,13 @@
 
 Records review rounds and the fixes applied to the documents. Design content lives in the other documents; this file is history only.
 
+## 2027-01-02 – Phase 3 Batch 1 decisions recorded
+Recorded four approved decisions across `DATA_QUALITY_REPORT.md`, `ML_ARCHITECTURE.md`, `DATASET_SELECTION.md`, `TECHNOLOGY_STACK.md`, `ARCHITECTURE_SUMMARY.md`, and `PROJECT_ROADMAP.md`:
+- Outliers: compute ratios from raw values first, then cap amounts and ratios at the training 99.5th percentile; `log1p` for Logistic Regression only; no rows dropped.
+- Rare categories (inside pipeline only): `income_type` < 100 training rows → `"Other"`; `Academic degree` merged into `Higher education`.
+- Missing `AMT_ANNUITY`: impute with training median.
+- Python 3.13 accepted (replacing the Python 3.14 target).
+
 ## 2027-01-02 – Phase 2 closed
 Batch 8 summary approved; roadmap set to "Phase 2 complete". Three proposals approved: the future-date check on the employment start date, the separate audit entry for failed predictions, and the version policy. Recorded that Credit Analysts see risk thresholds only as stored on each prediction (`USER_ROLES.md`, `FUNCTIONAL_REQUIREMENTS.md`).
 

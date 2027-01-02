@@ -1,6 +1,6 @@
 # CreditPulse – Project Roadmap
 
-**Last updated:** 2027-01-02 (Phase 2 complete)
+**Last updated:** 2027-01-02 (Phase 3 complete)
 This shows **actual status** only. No durations are given because none have been estimated; effort estimates will be proposed after Phase 3 when the data work is known.
 Status key: Done · In progress · Not started.
 
@@ -9,7 +9,7 @@ Status key: Done · In progress · Not started.
 |---|---|---|
 | 1 – Requirements Analysis | **Done** | Six business documents approved (with later amendments) |
 | 2 – System Design and Architecture | **Phase 2 complete** | Batches 1–8 approved; the 27 review findings are fixed (`CHANGELOG.md`) |
-| 3 – Dataset Collection and EDA | **Started early** | `DATASET_SELECTION.md` approved (read-only inspection of `application_train.csv`, cash loans, 14 features). Data dictionary, EDA notebook, data quality report and preprocessing plan **not started**. Licence unverified |
+| 3 – Dataset Collection and EDA | **Done** | Batches 1–2 approved: `DATASET_SELECTION.md`, `DATA_DICTIONARY.md`, `DATA_QUALITY_REPORT.md`, `PREPROCESSING_PLAN.md`, `.venv` + pinned `requirements.txt` (Python 3.13), `ml/data/` loader/split/profiler, `ml/features/` shared feature module, and 22 passing tests. *(Kaggle licence check and U5 observed-outcome source remain open)* |
 | 4 – Machine Learning Development | Not started | No training done; **no model or metrics exist** |
 | 5 – Backend Development | Not started | No code exists |
 | 6 – Frontend Development | Not started | No code exists |
@@ -43,13 +43,12 @@ flowchart LR
     P7 --> P8["8 Deployment and documentation"]
 ```
 - Backend work can start on customers, users and auth without a model; the prediction endpoint needs a saved model from Phase 4.
-- The shared feature module (Phase 4) is used by the backend (Phase 5).
+- The shared feature module (completed in Phase 3) is used by both Phase 4 training and the Phase 5 backend.
 - Frontend needs the API contract (`API_DESIGN.md`), not the finished backend.
 
 ## 3. Next Steps
-1. Phase 2 is complete. Phase 3 has **not** been started and waits for your go-ahead.
-2. Start Phase 3 when you decide (plan in `ARCHITECTURE_SUMMARY.md`, section 6).
-3. Install test of Python 3.14 with all ML libraries (local machine currently has Python 3.13.5) before Phase 4.
+1. Phase 3 is complete. Phase 4 has **not** been started and waits for your go-ahead.
+2. Start Phase 4, Batch 1 when you decide: verify remaining ML libraries (XGBoost, SHAP) on **Python 3.13** and build the Phase 4 preprocessing pipeline fitted on training data only.
 
 ## 4. MVP Scope and LATER Roadmap
 **MVP:** customer management, risk prediction, SHAP explanations, one dashboard, Credit Analyst and Admin roles.
@@ -61,20 +60,20 @@ flowchart LR
 |---|---|---|
 | `docs/business/` | PROJECT_OVERVIEW, PROBLEM_STATEMENT, BUSINESS_REQUIREMENTS, FUNCTIONAL_REQUIREMENTS, NON_FUNCTIONAL_REQUIREMENTS, USER_ROLES | Approved |
 | `docs/architecture/` | SYSTEM_ARCHITECTURE, TECHNOLOGY_STACK, FRONTEND_ARCHITECTURE, SECURITY_AND_DATA_FLOW, ARCHITECTURE_SUMMARY | Approved |
-| `docs/data/` | DATASET_SELECTION | Approved. `DATA_DICTIONARY.md` planned for Phase 3 |
+| `docs/data/` | DATASET_SELECTION, DATA_DICTIONARY, DATA_QUALITY_REPORT | Approved |
 | `docs/database/` | DATABASE_DESIGN | Approved |
-| `docs/ml/` | ML_ARCHITECTURE | Approved. Model card planned for Phase 4 |
+| `docs/ml/` | ML_ARCHITECTURE, PREPROCESSING_PLAN | Approved. Model card planned for Phase 4 |
 | `docs/api/` | API_DESIGN | Approved |
 | `docs/` | `CHANGELOG.md` (review history), this roadmap | Current |
 | Not planned | `PROJECT_RISKS.md` and `API_MODULES.md` (decided not to create; risks are in `ARCHITECTURE_SUMMARY.md`, section 4, and modules are covered by `API_DESIGN.md`) | – |
 
-## 6. Batch Plan for Phases 3–8 (proposed – awaiting your approval)
-**Status:** not approved, **no batch started.** Scope comes from the existing documents only; no new features. 16 batches in total.
+## 6. Batch Plan for Phases 3–8
+**Status:** Phase 3 batches (3.1, 3.2) are **Done**. Phases 4–8 have **not started**. Scope comes from the existing documents only; no new features. 16 batches in total.
 **Working rule for every batch** (same as Phase 2): deliver one batch, summarize (what was done, files, decisions, open items), ask three interview questions, then **stop for your approval**. Tests are written with the code in each batch. No effort estimates are given yet.
 
 | Phase | Batches | Count |
 |---|---|:-:|
-| 3 – Dataset and EDA | 3.1, 3.2 | 2 |
+| 3 – Dataset and EDA | 3.1, 3.2 (**Done**) | 2 |
 | 4 – Machine learning | 4.1, 4.2, 4.3 | 3 |
 | 5 – Backend | 5.1, 5.2, 5.3, 5.4 | 4 |
 | 6 – Frontend | 6.1, 6.2, 6.3 | 3 |
@@ -90,7 +89,7 @@ flowchart LR
 ### Phase 4 – Machine Learning Development
 | Batch | Scope | Deliverables | Based on |
 |---|---|---|---|
-| **4.1 Environment and feature pipeline** | Python 3.14 install test of all ML libraries (fallback: newest version that works); stratified 70/15/15 split, seed 42; shared feature module (employment length, indicator, three ratios); preprocessing fitted on training data only; leakage and parity tests | Environment record, feature module, preprocessing pipeline, split record, tests | 3.2, `ML_ARCHITECTURE.md` sections 2, 3, 10 |
+| **4.1 Environment and feature pipeline** | Python 3.13 install check for XGBoost and SHAP; stratified 70/15/15 split, seed 42; shared feature module (employment length, indicator, three ratios); preprocessing fitted on training data only; leakage and parity tests | Environment record, feature module, preprocessing pipeline, split record, tests | 3.2, `ML_ARCHITECTURE.md` sections 2, 3, 10 |
 | **4.2 Model training and comparison** | Logistic Regression baseline vs Decision Tree, Random Forest, gradient boosting (XGBoost only if clearly better); cross-validation tuning inside the training set; class-imbalance comparison; metrics (ROC-AUC, PR-AUC, precision, recall, F1, confusion matrix, Brier); calibration methods compared by cross-validation within the validation set | Experiment result files, model comparison report (real numbers only) | 4.1, `ML_ARCHITECTURE.md` sections 4–6 |
 | **4.3 Thresholds, SHAP, artifacts and model card** | Final calibration; threshold table and recommended starting thresholds; SHAP per original feature with the per-model additivity test and `shap_unit`; one test-set evaluation; Joblib artifact, metadata file and SHA-256 hash; model card (target, population, limitations, proxy fields, no fairness claims) | Versioned artifact folder, evaluation report, explainability outputs, model card | 4.2, `ML_ARCHITECTURE.md` sections 7–9 |
 
