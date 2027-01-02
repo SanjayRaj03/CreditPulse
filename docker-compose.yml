@@ -1,0 +1,26 @@
+# CreditPulse – Local Development PostgreSQL (Phase 5, Batch 1)
+# Runs PostgreSQL only, bound to 127.0.0.1 (localhost) for local development.
+# Full deployment stack (API, frontend, Caddy) is added in Phase 8.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: creditpulse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-creditpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-creditpulse}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/01-init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
