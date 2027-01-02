@@ -1,5 +1,6 @@
 /data/
 ml/data/
+ml/artifacts/
 .env
 node_modules/
 __pycache__/

@@ -35,7 +35,7 @@
 |---|---|---|---|---|
 | scikit-learn | MVP | Pipelines keep preprocessing and model together (prevents leakage); baseline models | Custom code | None significant |
 | pandas + NumPy | MVP | Standard data handling | Polars | Polars is faster, but less familiar and less integrated |
-| XGBoost | MVP if it beats baseline | Strong on tabular data | LightGBM | Similar strength; XGBoost works well with SHAP. *Use only if it helps; decided in Phase 4 from results.* |
+| XGBoost | **Offline comparison only (excluded from runtime deployment)** | Evaluated in Phase 4.2; very small difference vs scikit-learn `HistGradientBoostingClassifier` (`+0.0013` Val ROC-AUC, tied Brier), so **excluded from deployment runtime requirements** | scikit-learn `HistGradientBoostingClassifier` | Keeps runtime container smaller and avoids an extra native dependency for Joblib |
 | SHAP | MVP | Required explanation method | LIME | LIME is simpler but less stable; SHAP can be slow for some models |
 | Joblib (model and preprocessor files) | MVP | Simple versioned artifacts; standard for scikit-learn objects | ONNX | ONNX is portable but adds conversion work. Joblib files can run code when loaded, so **only our own files, created by our own pipeline, may ever be loaded** |
 
@@ -89,5 +89,5 @@ Versions below are the latest releases **reported by web search of the official 
 
 ## 5. Assumptions and Unresolved Decisions
 - **U1 (resolved for Python):** **Python 3.13** is accepted (verified locally on 3.13.5 with Phase 3 packages pinned in `requirements.txt`; full ML-library install check with XGBoost and SHAP runs in Phase 4.1). PostgreSQL version to pin is still unresolved.
-- **U2:** XGBoost kept only if it clearly outperforms simpler models.
+- **U2 (resolved):** `HistGradientBoostingClassifier` (scikit-learn) approved in Phase 4.2; `xgboost` is kept out of deployment runtime requirements.
 - **U3:** Argon2 library (name to be chosen at implementation) and Caddy version to pin (check official documentation).
