@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.auth import router as auth_router
+from backend.app.api.customers import router as customers_router
 from backend.app.api.health import router as health_router
 from backend.app.api.users import router as users_router
 from backend.app.core.config import Settings, get_settings
@@ -19,7 +20,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Automatic API documentation pages are disabled in production (SECURITY_AND_DATA_FLOW.md)
     app = FastAPI(
         title="CreditPulse API",
-        version="0.2.0",
+        version="0.3.0",
         docs_url=None if cfg.is_production else "/docs",
         redoc_url=None if cfg.is_production else "/redoc",
         openapi_url=None if cfg.is_production else "/openapi.json",
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(users_router, prefix="/api/v1")
+    app.include_router(customers_router, prefix="/api/v1")
     return app
 
 
